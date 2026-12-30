@@ -245,7 +245,3 @@ git -C $HOME/project-workflow-claude-plugin checkout v1.0.0
 ### Release history
 
 All releases are listed on the [GitHub Releases page](https://github.com/segFallt/project-workflow-claude-plugin/releases). See [CHANGELOG.md](CHANGELOG.md) for detailed release notes.
-
-### Creating a release (maintainers)
-
-See [docs/contributing/releasing.md](docs/contributing/releasing.md) for the full release process.

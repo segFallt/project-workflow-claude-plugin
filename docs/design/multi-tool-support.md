@@ -140,7 +140,7 @@ The config version (`pw-version`) is `1.7.0`, raised for the new skill names, no
    - what it allows by default, and what it does with a question in an unattended run
 3. **Prove it with real runs** of `pw-work-item`, `pw-development` and `pw-code-review`. A skill that loads is not evidence that its workflow works.
 
-Then add the tool to the README's support table, with install and update steps, and to the check in the [release guide](../contributing/releasing.md#release-steps-overview).
+Then add the tool to the README's support table, with install and update steps, and to the check in the maintainers' release guide.
 
 ## Alternatives considered
 
@@ -167,7 +167,7 @@ This is what the work items (`#`) and their merge requests (`!`) record before t
 | Installation | On OpenCode, following the README from an empty home folder listed all 11 skills, and a newer tag was picked up (!85) |
 | Instruction files | `pw-init` on Claude Code placed the block for each project layout, and Claude Code loaded it (!86). On OpenCode, `AGENTS.md` wins, and `.claude/CLAUDE.md` and `@` imports are not read (#90) |
 
-Each release after 2.0.0 repeats the OpenCode installation check in the [release guide](../contributing/releasing.md#release-steps-overview). It lists skills with `/skills`, because a search in the `@` list returns at most 10.
+Each release after 2.0.0 repeats the OpenCode installation check in the maintainers' release guide. It lists skills with `/skills`, because a search in the `@` list returns at most 10.
 
 ## References
 
