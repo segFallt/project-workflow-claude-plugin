@@ -4,9 +4,19 @@ Reusable workflow skills for code review, development, testing, and issue manage
 
 ## Overview
 
-`project-workflows` is a Claude Code plugin that provides 11 skills covering the full development lifecycle. Skills follow a coordinator + sub-agent pattern: a top-level skill orchestrates a task, makes the repository-host API calls itself, and delegates exploration, implementation, and review to specialised sub-agents.
+`project-workflows` is a plugin for Claude Code and OpenCode V2 that provides 11 skills covering the full development lifecycle. Skills follow a coordinator + sub-agent pattern: a top-level skill orchestrates a task, makes the repository-host API calls itself, and delegates exploration, implementation, and review to specialised sub-agents.
 
 The plugin is project-agnostic — it reads project-specific configuration from files in `.claude/project-config/` (scaffolded by the `pw-init` skill) rather than hard-coding any project details.
+
+## Supported Tools
+
+| Tool | Status |
+|------|--------|
+| Claude Code | Supported |
+| OpenCode V2 | Supported |
+| OpenCode V1, Codex, Antigravity | Not supported or tested |
+
+For OpenCode installation, updating and usage, see [OpenCode V2](#opencode-v2).
 
 ## Available Skills
 
@@ -99,6 +109,66 @@ Every sub-agent dispatch passes a model chosen by a fixed rule ([`shared/model-t
 - **Project override:** list keys in the optional `## Agent Model Tiering` section of `PROJECT.md` (set up by `pw-init`) with `haiku`, `sonnet`, `opus` or `inherit`. An override is used as-is, without the cap. Unlisted keys keep the default; an invalid row is ignored with a warning.
 - **User setting:** when `CLAUDE_CODE_SUBAGENT_MODEL` is set (to anything but `inherit`), it takes precedence over the plugin defaults; only a `PROJECT.md` override still applies. `CLAUDE_CODE_SUBAGENT_MODEL_FORCE=1` overrides everything.
 - Delegations without a sub-agent prompt file (test writing and linting in the testing skills) never get a plugin-chosen model: they use `CLAUDE_CODE_SUBAGENT_MODEL` if set, else the session model.
+
+## OpenCode V2
+
+### Prerequisites
+
+[OpenCode](https://opencode.ai/docs/) V2, plus `python3`, `git`, `curl` and a repository host access token, as for Claude Code (see [Prerequisites](#prerequisites)).
+
+### Installing on OpenCode
+
+1. Clone the repository at a release tag (`v2.0.0` or later):
+   ```bash
+   git clone --branch v2.0.0 https://gitlab.n3.pingleberry.com/code-agent-workspace/project-workflow-claude-plugin.git ~/project-workflow-claude-plugin
+   ```
+
+2. Add the clone's `skills` folder to `opencode.json` (`~/.config/opencode/opencode.json` applies to every project):
+   ```json
+   { "skills": ["~/project-workflow-claude-plugin/skills"] }
+   ```
+   Use a full path or `~/`: OpenCode resolves a relative path from the folder it is started in, not from the config file. Keep the clone complete, because the skills use `shared/` and `scripts/` beside `skills/`.
+
+3. Restart OpenCode, including its shared background server:
+   ```bash
+   opencode service restart
+   ```
+
+### Updating on OpenCode
+
+Check out the newer tag (`v2.0.1` in this example), then restart OpenCode:
+
+```bash
+git -C ~/project-workflow-claude-plugin fetch --tags
+git -C ~/project-workflow-claude-plugin checkout v2.0.1
+opencode service restart
+```
+
+### Calling a skill
+
+In OpenCode's own screen, type `@pw-code-review` and pick the skill from the list, or ask for the task. `opencode run` does not turn an `@` mention into a skill, so name the skill in the prompt there:
+
+```bash
+opencode run "use the pw-code-review skill"
+```
+
+Set up a new project with `pw-init` first (see [Getting Started](#getting-started) for the files it creates).
+
+### Permissions
+
+OpenCode allows commands by default, so no rule is needed. It asks before its file-reading tool opens a `.env` file.
+
+A project that restricts commands must allow the commands the skills run, including the poll script. The last matching rule wins, so put the allow rule after the restricting one. Write the path to the clone in full, because OpenCode does not expand `~` in a shell rule, and `*` in place of the folder would match other commands too:
+
+```json
+{ "permissions": [{ "action": "shell", "resource": "python3 /home/you/project-workflow-claude-plugin/scripts/poll-until-change.py *", "effect": "allow" }] }
+```
+
+### Unattended runs
+
+`opencode run` cancels questions and rejects permission requests. `--auto` approves the permissions that are not explicitly denied.
+
+Do not start a skill that needs your approval, such as `pw-development`, with `opencode run`. The skills are told to stop at such a step, but that depends on the model following the instruction. `opencode run` exits with `0` even when something was refused, so a script has to read the output.
 
 ## Versioning & Releases
 

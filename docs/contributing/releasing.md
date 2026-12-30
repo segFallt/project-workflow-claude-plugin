@@ -29,21 +29,23 @@ Always start from a release branch — never run the bump steps directly on `mai
    git checkout -b release/v<x.y.z>
    ```
 
-2. **Run Phase 1** — bump the version and generate a changelog template:
+2. **Check the release candidate in OpenCode.** With the current OpenCode version, follow [the README's OpenCode V2 instructions](../../README.md#opencode-v2), but point the `skills` setting at the `skills` folder of your release branch checkout instead of a clone, and restart OpenCode. Run `/skills` in OpenCode's own screen, compare the `pw-` skills it lists with the folders in `skills/`, and run one workflow skill.
+
+3. **Run Phase 1** — bump the version and generate a changelog template:
 
    ```bash
    .ci/bump-version.sh patch   # or minor / major / explicit version
    ```
 
-3. **Edit `CHANGELOG.md`** — replace the placeholder lines with release notes built from the [changelog lines](#changelog-lines) of the merge requests merged since the last tag.
+4. **Edit `CHANGELOG.md`** — replace the placeholder lines with release notes built from the [changelog lines](#changelog-lines) of the merge requests merged since the last tag.
 
-4. **Run Phase 2** — validate the changelog and create the release commit:
+5. **Run Phase 2** — validate the changelog and create the release commit:
 
    ```bash
    .ci/bump-version.sh --commit <x.y.z>
    ```
 
-5. **Push the branch and open an MR** targeting `main`. Once merged, CI automatically creates the `v<x.y.z>` tag on both GitLab and GitHub and publishes the releases.
+6. **Push the branch and open an MR** targeting `main`. Once merged, CI automatically creates the `v<x.y.z>` tag on both GitLab and GitHub and publishes the releases.
 
 See the detailed sections below for full options and troubleshooting.
 
