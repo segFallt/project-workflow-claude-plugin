@@ -47,15 +47,17 @@ Read the **Source Control** section of `.claude/project-config/PROJECT.md` for:
 - `<ENV_FILE_PATH>`
 - Repository host instance URL, group/org name, and CR dashboard URL
 
-**Review token:** This skill uses a dedicated review token (`<REVIEW_TOKEN_ENV_VAR>`), separate from the general-purpose token used by other skills. Load credentials:
+**Review token:** This skill uses a dedicated review token (`<REVIEW_TOKEN_ENV_VAR>`), separate from the general-purpose token used by other skills. Look for it once, at the start of the run:
 
 ```bash
-source <ENV_FILE_PATH>
+[ -n "$<REVIEW_TOKEN_ENV_VAR>" ] || <REVIEW_TOKEN_ENV_VAR>=$(. <ENV_FILE_PATH> && printf %s "$<REVIEW_TOKEN_ENV_VAR>")
+[ -n "$<REVIEW_TOKEN_ENV_VAR>" ] || echo "<REVIEW_TOKEN_ENV_VAR> is not set"
 ```
 
 **Token selection:**
 - Use `REVIEW_TOKEN_ENV_VAR` as the token for all API calls made during review.
-- If `REVIEW_TOKEN_ENV_VAR` is not set or is empty, fall back to `API_TOKEN_ENV_VAR`.
+- If it is in neither the environment nor the file, use `API_TOKEN_ENV_VAR`, loaded the same way, and tell the user at the start of the run that `REVIEW_TOKEN_ENV_VAR` is missing: with the general token, replies by that account will not wake the Phase 2 loop, only pushes and state changes.
+- Load the selected token as the host API's `## Authentication` section describes. If neither token is found, stop and name both variables and the file.
 - Never use the project owner's personal credentials.
 
 ---
@@ -146,7 +148,7 @@ After the sweep, monitor all CRs in the tracking list until each is resolved. Th
 3. Update `updated_at` = now and write the state file atomically
 4. If the file does not exist, write the current in-memory `tracked_crs` to disk immediately
 
-1. **Wait for activity** — one call per `../../shared/poll-wait.md` for the whole tracking list: `--watch cr-activity --ignore-self`, one `--cr <project_id>:<cr_id>` per tracked CR, `--token-env` = the token selected above, and `--fingerprint` = the tracked CRs' `last_fingerprint` values, comma-joined. If the token fell back to `API_TOKEN_ENV_VAR`, tell the user once: replies by that account will not wake the loop, only pushes and state changes. On exit `5`, re-invoke. On exit `0`, store each target's `fingerprint` entry in that CR's `last_fingerprint`, then for each CR in `changed`:
+1. **Wait for activity** — one call per `../../shared/poll-wait.md` for the whole tracking list: `--watch cr-activity --ignore-self`, one `--cr <project_id>:<cr_id>` per tracked CR, `--token-env` = the token selected above, and `--fingerprint` = the tracked CRs' `last_fingerprint` values, comma-joined. On exit `5`, re-invoke. On exit `0`, store each target's `fingerprint` entry in that CR's `last_fingerprint`, then for each CR in `changed`:
    a. Fetch CR details via `GET_CR`
    b. **If `state` is `merged`:** Log the merge, remove from tracking list, and **persist the tracking list** (see the Tracking-list persistence rule above — deletes the state file if `tracked_crs` becomes empty)
    c. **If `state` is `closed`:** Log the closure, remove from tracking list, and **persist the tracking list** (per the Tracking-list persistence rule above)

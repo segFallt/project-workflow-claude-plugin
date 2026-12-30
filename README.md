@@ -30,6 +30,7 @@ The plugin is project-agnostic — it reads project-specific configuration from 
 
 - [Claude Code CLI](https://claude.ai/code) installed (`npm install -g @anthropic-ai/claude-code`)
 - `curl` and `git` — used by the skills for host API calls and repository operations
+- A repository host access token in `API_TOKEN_ENV_VAR` (`code-review` looks for `REVIEW_TOKEN_ENV_VAR` first). A token set in the environment wins; otherwise it is read from `.claude/project-config/.env`, which is optional. Without a token, skills stop before changing anything
 - `python3` (standard library only) — runs the bundled `scripts/poll-until-change.py`, which waits on CI and review activity for `development`, `code-review` and the testing skills
 - For unattended CI/review loops, allow the poll script permanently in your Claude Code settings. The skills pre-approve it only for the turn that invokes them:
   ```json

@@ -30,7 +30,7 @@ Before running this skill, ensure the following are in place:
 |------|------|-------|
 | Config | `.claude/project-config/PROJECT.md` | Must be populated — this is the source of truth for all repo and host configuration |
 | Config | `.claude/project-config/STANDARDS.md` | Optional — shared engineering standards. When present, actively applied to the draft's design, implementation requirements, and acceptance criteria (every row; `Severity` ignored). Absent → skip gracefully |
-| Env var | `API_TOKEN_ENV_VAR` | Personal access token for the repository host — must be sourced from `<ENV_FILE_PATH>`; never use the project owner's personal credentials directly |
+| Env var | `API_TOKEN_ENV_VAR` | Personal access token for the repository host — from the environment, otherwise from `<ENV_FILE_PATH>`; never use the project owner's personal credentials directly |
 | Tool | `curl` | Required for all API calls |
 | Tool | `git` | Required for repo operations |
 

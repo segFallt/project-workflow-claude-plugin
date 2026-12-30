@@ -31,7 +31,7 @@ You both **create** work items from a prose description and **refine** existing 
 | Config | `.claude/project-config/STANDARDS.md` | Optional — shared engineering standards, applied as a critique overlay when present; absent → skip gracefully |
 | Config | `PROJECT.md § Work Item Conventions` | Optional, host-agnostic — hierarchy/lifecycle/comment guidance. Degrade gracefully when `<!-- not-configured -->` (infer repo/labels; skip lifecycle transitions) |
 | Config | `PROJECT.md § Design Documentation` | Optional — index of product/architecture docs (BRD/PRD/SDD/TSD) used for requirements grounding; none registered → skip the cross-check |
-| Env var | `API_TOKEN_ENV_VAR` | Host access token, sourced from `<ENV_FILE_PATH>`; never use the owner's personal credentials directly |
+| Env var | `API_TOKEN_ENV_VAR` | Host access token, from the environment, otherwise from `<ENV_FILE_PATH>`; never use the owner's personal credentials directly |
 | Tool | `curl` | Required for all API calls |
 | Tool | `git` | Required for repo operations |
 

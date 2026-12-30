@@ -3,3 +3,11 @@
 Read `.claude/project-config/PROJECT.md` in full — it contains the project architecture, repository locations, source control settings (host URL, group/org, API base), and credential loading instructions. This is your source of truth.
 
 > **URL-encode project identifiers** in API calls — e.g., `<GROUP>/my-repo` becomes `<GROUP>%2Fmy-repo` (where applicable for the repository host).
+
+### Access Token
+
+A token set in the environment always wins. The credential file `<ENV_FILE_PATH>` is optional and only fills an unset or empty one. Load it with the two lines in the host API's `## Authentication` section, in the same command as each use (API call, push, registry login). Never print it.
+
+In a skill that calls the repository host, run those two lines once before making any change. If no token is found, stop and tell the user which variable to set and which file was checked.
+
+A relative `<ENV_FILE_PATH>` starts at the project root: from another folder, write it as an absolute path. It must contain a `/`, so write a bare file name such as `.env` as `./.env`.
