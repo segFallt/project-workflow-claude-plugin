@@ -262,12 +262,11 @@ When each script chunk exits: read the state file, reconcile the loop's pointers
 
 This phase runs when the CR reaches a terminal state (merged, closed, or user stops).
 
-1. **Remove worktrees** for all repos involved in this task:
+1. **Remove worktrees** for all repos involved in this task, using each path in the state file's `worktrees` map:
    ```bash
-   git -C <REPO_LOCAL_PATH> worktree remove \
-     <WORKTREES_BASE>/{branch_name}/{repo_name}
+   git -C <REPO_LOCAL_PATH> worktree remove <WORKTREE_PATH>
    ```
-   Repeat for each repo. Clean up stale entries with `git worktree prune`. If git refuses to remove a worktree, do not force it: keep the worktree and the state file (skip step 2), and tell the user the path.
+   Repeat for each repo. Clean up stale entries with `git worktree prune`. If git refuses because a worktree has modified or untracked files, do not force it: keep that worktree and the state file (skip step 2), remove `loop.last_fingerprint_activity` from the file so that a resume reads the current state at once, and tell the user the path.
 
 2. **Delete the state file:**
    ```bash
