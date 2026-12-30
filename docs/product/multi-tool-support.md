@@ -1,0 +1,158 @@
+# Product Requirements Document — Multi-Tool Support
+
+> What the plugin promises on each agent tool. The design that implements this PRD is in the [SDD](../design/multi-tool-support.md).
+
+## Summary
+
+One set of skills runs in Claude Code and in OpenCode V2. A team can use either tool, or mix them, on the same project configuration. This ships as version 2.0.0, which also renames every skill.
+
+## Problem & context
+
+Before this feature, the workflows ran only in Claude Code. OpenCode V2 could load the skills, but they failed there:
+
+- Skills found plugin files through `${CLAUDE_PLUGIN_ROOT}`, which OpenCode leaves as plain text.
+- A wait for CI could run without end when the poll script was not found.
+- Instructions named Claude Code tools.
+- OpenCode identifies a skill by its folder name, so a skill such as `code-review` could be silently replaced by another source's skill of the same name.
+- Setup wrote its guide to `CLAUDE.md`, which OpenCode skips when the folder has an `AGENTS.md`.
+
+## Users
+
+Developers, project owners and operators who run the plugin's workflows (work items, development, code review, testing, documentation) on their repositories, and want to choose their agent tool.
+
+| Tool | Status |
+|------|--------|
+| Claude Code | Supported |
+| OpenCode V2 | Supported |
+| OpenCode V1, Codex, Antigravity | Not supported or tested |
+
+## Goals & non-goals
+
+- **Goals:** Keep the same workflows on both tools. Keep Claude Code fully supported. Keep one set of skill files. Say plainly what is supported and what differs.
+- **Non-goals:** Supporting other tools. Installing a single skill, because skills need `shared/` and `scripts/`. A JavaScript plugin for OpenCode.
+
+## Requirements
+
+### Skills and installation
+
+1. The README lists each tool as supported, or as not supported or tested.
+2. There is one set of skill files, with no copies or generated variants per tool.
+3. Every skill name starts with `pw-`. The old names no longer work. `issue-creation` and `testing-prd` are removed; `pw-work-item` and `pw-testing-spec` replace them.
+4. On OpenCode, a user installs the plugin by cloning it and adding its `skills` folder to the `skills` setting, and updates it by checking out a newer tag. The [README](../../README.md#opencode-v2) has the steps.
+
+### Behavior on both tools
+
+5. A skill finds the plugin's files. When a file is missing, it stops and reports the path it tried.
+6. An access token set in the environment wins over the credential file, and the file is optional. Without a token, a skill that calls the repository host stops before it changes anything.
+7. A step that needs a sub-agent's result starts after the result arrives. A sub-agent error is shown to the user, and the step is not treated as done.
+8. A missing, cancelled or failed answer is not an approval. When no user can answer, the run changes nothing more and ends with `Approval missing:` and what it needs.
+9. Waiting on CI and review activity follows the [cost controls PRD](cost-controls.md#waiting-on-ci-and-review-activity).
+
+Requirements 5 to 8 are instructions to the model. No code in the plugin enforces them.
+
+### Setup and upgrade
+
+10. `pw-init` writes its guide to one instruction file: `AGENTS.md` when the project has one, otherwise `CLAUDE.md` or `.claude/CLAUDE.md`. It creates `CLAUDE.md` when there is neither, and never creates `AGENTS.md`.
+11. `pw-init` offers to move a guide that is already in a `CLAUDE.md` to `AGENTS.md`, and to remove a second copy.
+12. When Claude Code would skip `AGENTS.md`, `pw-init` offers to add an `@AGENTS.md` import line (`@../AGENTS.md` in `.claude/CLAUDE.md`).
+13. `pw-init` update mode moves a project to the new skill names and config version `1.7.0`. It shows the changes first and changes nothing if the user declines. It lists old names elsewhere, such as in permission rules, for the user to change.
+
+### Known differences
+
+| Area | Claude Code | OpenCode V2 |
+|------|-------------|-------------|
+| Sub-agent models | `PROJECT.md § Agent Model Tiering` and plugin defaults | OpenCode's own agent settings. The plugin passes no model |
+| Unattended runs | A question nobody can answer ends the run under requirement 8 | `opencode run` cannot ask the user questions: it cancels them and tells the model to carry on. It also rejects permission requests unless `--auto` is given, and was observed on 2.7.0 to exit with `0` after a refusal. Do not start a skill that needs approvals this way |
+| Calling a skill | `/project-workflows:pw-<name>` | `@pw-<name>` in OpenCode's own screen. In `opencode run`, name the skill in the prompt |
+| Poll script permission | The skill pre-approves it for one turn. Unattended loops need a rule | Commands are allowed by default. A project that restricts them must allow the script |
+| Repeating a skill | `/loop` | `/automation` |
+| Instruction file | Reads `AGENTS.md` from version 2.1.277, unless a `CLAUDE.md` file takes its place | Reads `AGENTS.md`, and `CLAUDE.md` in folders without one. Observed on 2.7.0: does not read `.claude/CLAUDE.md` or follow `@` imports |
+
+## Acceptance criteria
+
+These are the criteria of the parent feature (code-agent-workspace/claude-code#3), brought up to date with what was built. They state the promised behavior. The [SDD](../design/multi-tool-support.md#verification-status) says which parts have been tested.
+
+```gherkin
+Feature: Skills that run on more than one agent tool
+
+  Scenario: A workflow skill runs on OpenCode V2
+    Given the plugin is installed in OpenCode V2 and the project is configured
+    When the user asks pw-work-item to create a work item
+    Then the item is created on the repository host with the same kind of content as on Claude Code
+
+  Scenario: Existing behavior is kept on Claude Code
+    Given a project configured with version 1.9.0 on Claude Code
+    When the user upgrades, confirms the changes in pw-init update mode and runs a renamed workflow skill
+    Then the run produces the same kind of outcome as before the upgrade
+
+  Scenario: Declining the upgrade changes nothing
+    Given a project configured with version 1.9.0
+    When the user declines the changes that pw-init update mode shows
+    Then the project's files are unchanged
+
+  Scenario: A user chooses sub-agent models on OpenCode
+    Given the user has defined a "pw-code-exploration" agent with a model in OpenCode
+    When a skill dispatches code exploration on OpenCode V2
+    Then the sub-agent runs on that model
+
+  Scenario: An unavailable model is reported
+    Given the user has set a model that their provider does not offer
+    When a skill dispatches a sub-agent that uses it
+    Then the user is shown the error
+    And the step is not treated as done
+
+  Scenario Outline: A skill finds its files
+    Given the plugin is installed in <tool>
+    When a skill needs a repository-host recipe
+    Then the recipe is read from the installed plugin
+
+    Examples:
+      | tool        |
+      | Claude Code |
+      | OpenCode V2 |
+
+  Scenario: The plugin's skills do not clash with another source
+    Given the plugin is installed in OpenCode V2
+    And another source provides a skill named "code-review"
+    When the user runs "pw-code-review"
+    Then the plugin's skill runs
+
+  Scenario: An unattended run does not assume an approval
+    Given a workflow skill is running unattended on OpenCode V2
+    When it reaches a step that needs the user's approval
+    Then the run ends without taking that step
+    And its output says which approval is needed
+
+  Scenario: Setup writes where both tools read
+    Given a project that has an AGENTS.md file and no plugin guide
+    When the user runs pw-init
+    Then the plugin's guide is in AGENTS.md
+
+  Scenario: Claude Code still loads the guide
+    Given a project that has both an AGENTS.md and a CLAUDE.md file
+    When the user runs pw-init and accepts the import line
+    Then Claude Code loads the plugin's guide
+
+  Scenario: Support is described honestly
+    When a user reads the README
+    Then each tool is listed as supported, or as not supported or tested
+```
+
+The other OpenCode model cases are in the [cost controls PRD](cost-controls.md#acceptance-criteria).
+
+## Definition of Done
+
+- [ ] All work items of the feature are closed.
+- [ ] `pw-work-item`, `pw-development` and `pw-code-review` have each completed a real run on OpenCode V2 and on Claude Code.
+- [ ] This PRD and the [SDD](../design/multi-tool-support.md) match the shipped behavior.
+- [ ] Version 2.0.0 is released.
+
+## Out of scope
+
+- OpenCode V1, Codex and Antigravity.
+- Changing what the workflows do on Claude Code, beyond the new names and the removed skills.
+
+## Dependencies & open questions
+
+- The real runs on both tools and the release belong to #92.
+- Whether an unattended run stops at an approval depends on the model following the instruction. The recorded runs are too few to prove it.
