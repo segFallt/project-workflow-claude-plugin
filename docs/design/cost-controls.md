@@ -12,7 +12,7 @@ The plugin's skills are coordinators that dispatch sub-agents and wait on CI and
 
 A fourth rule, merge only on explicit instruction, comes from a behaviour the baseline exposed. It is a safety rule rather than a cost lever.
 
-Model choices are plugin defaults that a project overrides through `PROJECT.md § Agent Model Tiering`. Every lever is measured against a recorded baseline (see Measurement method).
+On Claude Code, model choices are plugin defaults that a project overrides through `PROJECT.md § Agent Model Tiering`. On OpenCode, the user's agent settings choose them (see Data flow). Every lever is measured against a recorded baseline (see Measurement method).
 
 ## Cost drivers
 
@@ -76,7 +76,7 @@ A Python standard-library script that owns the per-host logic. The coordinator p
 
 ## Data flow
 
-**Dispatch.** A coordinator reaches a dispatch site with a tier key. On Claude Code it resolves the model once per key per run (on OpenCode it passes no `model`, see `shared/tool-mapping.md`):
+**Dispatch.** A coordinator reaches a dispatch site with a tier key. On Claude Code it resolves the model once per key per run:
 
 1. The `PROJECT.md § Agent Model Tiering` row for the key is used as written and is not capped. A missing file or section skips this step. An unknown key or invalid value is ignored with one warning and falls through.
 2. If the user's `CLAUDE_CODE_SUBAGENT_MODEL` is set and is not `inherit`, `model` is omitted so the user's setting applies. `CLAUDE_CODE_SUBAGENT_MODEL_FORCE=1` overrides everything at the platform level.
@@ -85,6 +85,8 @@ A Python standard-library script that owns the per-host logic. The coordinator p
 5. A dispatch with no tier key omits `model`. The coordinator never picks a model ad hoc.
 
 The session model is the one named in the coordinator's system prompt. This is observed behaviour, not documented, because no documented way exists for a skill to read its own model. If the coordinator cannot name it, the cap yields `inherit`.
+
+**Dispatch on OpenCode.** No model is resolved or passed. The coordinator dispatches the agent `pw-<key>` if it is one of the available sub-agents, otherwise `general`; a dispatch with no key uses `general`, and so does one the tool rejects as an unknown agent (`shared/tool-mapping.md`). The model is the one the user's [OpenCode agent settings](https://opencode.ai/docs/agents/) give that agent, else the session's. `PROJECT.md § Agent Model Tiering` does not apply. Known limit: OpenCode lets a project's config override a person's global config, so a committed model for an agent hides that person's global setting.
 
 **Waiting.** After a push or while awaiting review, the coordinator runs the poll script once in the foreground with the previous fingerprint. On exit 0 it acts on the reported change. On exit 5 it re-invokes with the same fingerprint until the wait budget is spent. On exit 3 it stops. On exit 4 it corrects the arguments, or stops. Any other code means the script did not run: it stops and shows the error.
 
@@ -142,7 +144,7 @@ The readiness report states the head SHA and is given when no threads are open, 
 
 ### `PROJECT.md § Agent Model Tiering`
 
-An optional table of tier key to alias, partial tables allowed, marked `<!-- not-configured -->` when unused. It requires pw-version 1.6.0, and `pw-init` migrates older files.
+Applies to Claude Code only. An optional table of tier key to alias, partial tables allowed, marked `<!-- not-configured -->` when unused. It requires pw-version 1.6.0, and `pw-init` migrates older files.
 
 ## Data model
 
@@ -170,6 +172,7 @@ Each rejected lever was weighed and dropped for the stated reason.
 - **The undocumented "Base directory for this skill" header as the path source.** Rejected for Claude Code: it is not a documented contract there. It is the fallback only where the variable is not substituted, as in OpenCode, which offers no other source (see Plugin root rule). Tracked in #71 and #82.
 - **Background or `Monitor` waiting for the poll script.** Rejected. One foreground command works the same way on Claude Code and OpenCode, in interactive and headless runs. Tracked in #73 and #83.
 - **Letting the coordinator choose sub-agent models ad hoc.** Rejected. The baseline saw an implementation sub-agent run on Haiku in one run. Unkeyed dispatches pass no model instead, so they use `CLAUDE_CODE_SUBAGENT_MODEL` if set, else the session model. Tracked in #70.
+- **Passing `model` on each OpenCode dispatch.** Rejected. OpenCode's `subagent` tool tells the model never to set it unless the user asks, so a setting could be ignored without notice. OpenCode's own agent settings already work per project and per person, so the plugin needs no tiers, second table or override file there. Tracked in #88.
 
 ## Measurement method
 

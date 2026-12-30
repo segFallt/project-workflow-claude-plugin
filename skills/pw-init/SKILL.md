@@ -144,7 +144,7 @@ Ask the user which additional PROJECT.md sections to fill in now (they can add t
 > **Routing & work items:**
 > - Domain Concepts (terminology definitions, signal-to-repo routing, PRD directory path) — needed for `pw-work-item` skill routing
 > - Work Item Conventions (hierarchy & typing, lifecycle & status, comment & body conventions) — optional guidance for the `pw-work-item` skill
-> - Agent Model Tiering (override the plugin's default sub-agent model tiers)
+> - Agent Model Tiering (Claude Code only: override the plugin's default sub-agent model tiers)
 >
 > **Service:**
 > - API Endpoints (table of your service's primary API endpoints)
@@ -174,7 +174,7 @@ Generate the `## Domain Concepts` section using the structure in `./references/s
 Generate the `## Work Item Conventions` section using the structure in `./references/section-templates.md`.
 
 **Agent Model Tiering** — Read `../../shared/model-tiering.md`, show its default table, then ask:
-> "These are the plugin's default model tiers per sub-agent. Which keys do you want to override, and with which tier (`haiku`, `sonnet`, `opus`, or `inherit`)? Unlisted keys keep their default."
+> "These are the plugin's default model tiers per sub-agent. They apply to Claude Code only. Which keys do you want to override, and with which tier (`haiku`, `sonnet`, `opus`, or `inherit`)? Unlisted keys keep their default."
 
 Accept only keys listed in `shared/model-tiering.md` and only the tiers `haiku`, `sonnet`, `opus`, `inherit`; re-ask on anything else (e.g. a full model ID or a misspelled key). Generate the `## Agent Model Tiering` section with only the overridden keys, using the structure in `./references/section-templates.md`. If no key is overridden, leave the `<!-- not-configured -->` stub.
 

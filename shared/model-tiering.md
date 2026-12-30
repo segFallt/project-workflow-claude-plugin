@@ -2,7 +2,7 @@
 
 Plugin default model tier for each sub-agent key.
 
-**Applies to Claude Code only.** On any other tool, do not pass `model` (`tool-mapping.md`).
+**Applies to Claude Code only.** On any other tool, do not pass `model`. On OpenCode, the key names the agent to dispatch instead (`tool-mapping.md`).
 
 | Key | Default |
 |-----|---------|

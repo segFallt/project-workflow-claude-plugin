@@ -12,8 +12,8 @@ Skills name actions. This file says how your agent tool performs them.
 
 | Action | Claude Code | OpenCode V2 |
 |--------|-------------|-------------|
-| Dispatch a sub-agent | `Agent` | `subagent` with `agent: "general"` |
-| Choose the sub-agent's model | Per `shared/model-tiering.md` | Do not pass `model`. The tool forbids it unless the user asks |
+| Dispatch a sub-agent | `Agent` | `subagent`. Set `agent` to `pw-<role>` if that is one of the available sub-agents, otherwise to `general`. `<role>` is the key the dispatch names in `shared/model-tiering.md`; a dispatch with no key uses `general`. If the tool reports an unknown agent, use `general` |
+| Choose the sub-agent's model | Per `shared/model-tiering.md` | Do not resolve or pass `model`: the tool forbids it unless the user asks. The agent's OpenCode settings choose it, otherwise the sub-agent runs on the session's model |
 | Ask the user | `AskUserQuestion`: at most four questions per call and four options per question; split a longer list across questions | `question` |
 | Run one long command | `Bash` in the foreground with `timeout: 600000`. Never `run_in_background`, `Monitor` or `sleep` loops | `shell` with `timeout: 600000`, its 600-second maximum. The default is 120 seconds, and a command that reaches its limit moves to the background. Never set `background` or use `sleep` loops |
 | Load another skill | `Skill` | `skill`, by `id` |
