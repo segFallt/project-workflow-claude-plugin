@@ -5,6 +5,31 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.0.1] - 2026-12-30
+
+### Changed
+
+- `pw-development` cleans up a merge request closed without a merge without asking first.
+- The README says when a message sent during a wait is read.
+- `pw-development` keeps the worktree and its state file, and tells you the path, when git refuses to remove the worktree.
+- To switch an existing install to the GitHub address, run `claude plugin marketplace remove project-workflows-marketplace`, which also uninstalls the plugin and deletes its saved options, then follow the installation steps again.
+
+### Fixed
+
+- `pw-testing-static` and `pw-testing-spec` report a missing or stuck pipeline after 20 minutes of waiting.
+- `pw-development` and the other waiting skills keep waiting for CI and review activity in the same turn, and set no limit of their own on a wait without a budget, so on OpenCode V2 `pw-development` now cleans up after the merge (#95, #96).
+- Links and commands in the README and changelog point at GitHub instead of an internal host.
+- The README's update steps work whichever address the plugin was installed from, and no longer say that updates happen automatically.
+- A GitHub release is published when a version tag is pushed to GitHub. Before, a pushed tag was left without a release.
+
+### Removed
+
+- The maintainers' release guide and the README section that linked to it.
+
+### Known issues
+
+- On both tools, `pw-development` often does not show you that the merge request is ready, although it records that commit as reported. Before you tell it to merge, check on the merge request page that the head commit is the one you reviewed: the skill may otherwise merge a commit it never showed you (#97).
+
 ## [2.0.0] - 2026-12-30
 
 This release renames every skill and adds support for OpenCode V2. To install it on OpenCode, follow [the README's OpenCode V2 section](https://github.com/segFallt/project-workflow-claude-plugin/blob/main/README.md#opencode-v2).
