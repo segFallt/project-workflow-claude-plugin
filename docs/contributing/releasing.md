@@ -12,6 +12,12 @@ This document covers the full release process for maintainers. Releases follow [
 
 ---
 
+## Changelog lines
+
+Only the `release/v<x.y.z>` merge request edits `CHANGELOG.md`. Feature, task and bug merge requests list their changelog lines in the description instead, under a `## Changelog lines` heading. Group the lines by [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) category: Added, Changed, Deprecated, Removed, Fixed, Security.
+
+---
+
 ## Release steps overview
 
 Always start from a release branch — never run the bump steps directly on `main`.
@@ -29,7 +35,7 @@ Always start from a release branch — never run the bump steps directly on `mai
    .ci/bump-version.sh patch   # or minor / major / explicit version
    ```
 
-3. **Edit `CHANGELOG.md`** — replace the placeholder lines with real release notes.
+3. **Edit `CHANGELOG.md`** — replace the placeholder lines with release notes built from the [changelog lines](#changelog-lines) of the merge requests merged since the last tag.
 
 4. **Run Phase 2** — validate the changelog and create the release commit:
 
@@ -60,7 +66,7 @@ This script:
 2. Prepends a changelog template section to `CHANGELOG.md`
 3. Prints instructions and exits — it does **not** commit or tag
 
-Edit `CHANGELOG.md` to replace the placeholder lines with real release notes before continuing.
+Edit `CHANGELOG.md` to replace the placeholder lines with release notes built from the [changelog lines](#changelog-lines) before continuing.
 
 ---
 
