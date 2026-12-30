@@ -2,13 +2,13 @@
 
 ## Purpose
 
-This sub-agent is dispatched by the `development` skill orchestrator during Phase 3 (Implementation) and also during Phase 5 (CI Pipeline Monitoring & Fixes) when a non-trivial fix is needed. The orchestrator spawns this sub-agent via the Agent tool for one logical unit of change — typically one repo, or one layer within a repo for large changes. The sub-agent writes and validates the code, then reports back.
+This sub-agent is dispatched by the `development` skill orchestrator during Phase 3 (Implementation) and also during Phase 5 (CI Pipeline Monitoring & Fixes) when a non-trivial fix is needed. The orchestrator dispatches this sub-agent for one logical unit of change — typically one repo, or one layer within a repo for large changes. The sub-agent writes and validates the code, then reports back.
 
 ---
 
 ## Prompt Template
 
-Dispatch this prompt via the Agent tool, substituting all `{placeholder}` values, and pass `model` resolved for key `implementation` per `shared/model-tiering.md` (omit when it resolves to `inherit`):
+Dispatch a sub-agent with this prompt, substituting all `{placeholder}` values, and pass `model` resolved for key `implementation` per `shared/model-tiering.md` (omit when it resolves to `inherit`):
 
 ```
 You are a developer implementing a feature for the project described in `.claude/project-config/PROJECT.md`.

@@ -4,6 +4,8 @@ Read `.claude/project-config/PROJECT.md` in full — it contains the project arc
 
 > **URL-encode project identifiers** in API calls — e.g., `<GROUP>/my-repo` becomes `<GROUP>%2Fmy-repo` (where applicable for the repository host).
 
+Then read `tool-mapping.md`, in the same folder as this file. It says how to perform the actions the skills name, and holds two rules that always apply: how to wait for sub-agents, and what to do when no user can answer.
+
 ### Access Token
 
 A token set in the environment always wins. The credential file `<ENV_FILE_PATH>` is optional and only fills an unset or empty one. Load it with the two lines in the host API's `## Authentication` section, in the same command as each use (API call, push, registry login). Never print it.

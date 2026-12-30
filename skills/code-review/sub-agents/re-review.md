@@ -2,7 +2,7 @@
 
 ## Purpose
 
-This sub-agent is dispatched by the `code-review` skill orchestrator during Phase 2 (Feedback Monitoring Loop). When a CR that previously received `request_changes` has new author activity (new commits or discussion replies), the orchestrator spawns this sub-agent via the Agent tool with the full diff, prior review findings, and all discussion threads. The sub-agent returns a structured JSON verdict which the orchestrator posts as a new numbered round summary comment on the CR.
+This sub-agent is dispatched by the `code-review` skill orchestrator during Phase 2 (Feedback Monitoring Loop). When a CR that previously received `request_changes` has new author activity (new commits or discussion replies), the orchestrator dispatches this sub-agent with the full diff, prior review findings, and all discussion threads. The sub-agent returns a structured JSON verdict which the orchestrator posts as a new numbered round summary comment on the CR.
 
 ---
 

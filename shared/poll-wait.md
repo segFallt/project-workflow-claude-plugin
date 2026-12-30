@@ -4,7 +4,7 @@ Wait for a change request's CI or review activity without spending model turns. 
 
 ### Command
 
-Run as **one foreground Bash call** with `timeout: 600000`, on one line and as the whole command (no `source`, `cd` or `&&` around it, so the pre-approved permission rule matches). Never use `run_in_background`, `Monitor`, or `sleep` loops.
+Run it as `tool-mapping.md` gives for **Run one long command**, on one line and as the whole command (no `source`, `cd` or `&&` around it, so the pre-approved permission rule matches).
 
 ```bash
 python3 <PLUGIN_ROOT>/scripts/poll-until-change.py --host <host> --watch <pipeline|cr-activity> --api-base <API_BASE_URL> --cr <project>:<iid> [--cr ...] --token-env <TOKEN_ENV_VAR> --env-file <ENV_FILE_PATH> [--ignore-self] [--fingerprint '<last fingerprint>'] --max-wait <MAX_WAIT>

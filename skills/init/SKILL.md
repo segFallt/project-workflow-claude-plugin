@@ -5,10 +5,12 @@ description: Use when setting up a new project to use the project-workflows plug
 
 You are configuring the `project-workflows` plugin for a project. Your first job is to detect whether this is a fresh setup or an update to existing configuration.
 
-> **Note on `AskUserQuestion`:** This skill calls `AskUserQuestion` for multi-select questions (skill selection, optional section selection). This is a native Claude Code tool available in all plugin contexts. For other questions, ask conversationally in your response text.
+> **Note on asking:** Ask the user with a multiple-choice question for choices (such as skill and section selection). Ask other questions conversationally in your response text.
 
 Plugin root: ${CLAUDE_PLUGIN_ROOT}
 If that is not a full path, the plugin root is the folder two levels above this skill's base directory. Write it as a full path without `..`. Paths in these instructions that start with `shared/`, `skills/` or `scripts/` are inside it. If a plugin file is missing, stop and report the full path you tried.
+
+Read `../../shared/tool-mapping.md`.
 
 ---
 
@@ -51,7 +53,7 @@ Tell the user:
 
 ## Step 3: Fresh Init — Project Identity & Source Control
 
-Ask the user the following questions (use `AskUserQuestion` tool for the platform selection; ask the others as a conversational grouped prompt):
+Ask the user the following questions (offer the platform selection as a multiple-choice question; ask the others as a conversational grouped prompt):
 
 **Conversational grouped prompt:**
 > "Let's start with the basics. Please provide:
@@ -101,7 +103,7 @@ After each repo, ask: "Any more repositories to add? (yes/no)"
 
 If 2+ repos, ask: "What's the merge order when a change spans multiple repos? List repo names from most upstream (least dependencies) to most downstream."
 
-**Generate:** Update PROJECT.md by replacing the `## Repository Locations`, `## Repository Dependency Order`, and `## Tech Stacks Per Repo` sections using the `Edit` tool, following the structures in `./references/section-templates.md`.
+**Generate:** Update PROJECT.md by replacing the `## Repository Locations`, `## Repository Dependency Order`, and `## Tech Stacks Per Repo` sections in place, following the structures in `./references/section-templates.md`.
 
 **Repository Dependency Order** applies only if 2+ repos. If single repo, write: "Single repository — no dependency ordering needed."
 
@@ -124,7 +126,7 @@ Ask as a single conversational grouped prompt:
 > 5. **Database migration command** — (e.g. `docker exec db migrate up`) or 'none'
 > 6. **Seed data command** — (e.g. `docker exec db seed`) or 'none'"
 
-**Generate:** Update PROJECT.md using `Edit` tool:
+**Generate:** Edit PROJECT.md in place:
 
 **Concurrent Session Isolation section:** Replace the `<!-- not-configured -->` stub with the full worktree documentation from the template, substituting `{worktrees_base}` for all occurrences of `<WORKTREES_BASE>`. The section structure must be preserved exactly (Why worktrees, Directory convention, Creating a worktree, Preserving relative paths, Working in the worktree, Sub-agents, Cleanup, Caveats). Use the first repo from Phase 4 as the example `<REPO_NAME>` in the template commands. If no repos were collected in Phase 4, leave `<REPO_NAME>` as a literal placeholder and add a comment: `<!-- Replace <REPO_NAME> with your primary repository name -->`.
 
@@ -138,7 +140,7 @@ Confirm: "Infrastructure sections updated in PROJECT.md."
 
 ## Step 6: Fresh Init — Optional Sections
 
-Ask the user which additional PROJECT.md sections to fill in now (they can add the rest later by re-running `/project-workflows:init`). Use one `AskUserQuestion` call with three multi-select questions (the tool allows at most 4 options per question); a question with nothing selected skips those sections:
+Ask the user which additional PROJECT.md sections to fill in now (they can add the rest later by re-running `/project-workflows:init`). Ask three multi-select questions together; a question with nothing selected skips those sections:
 
 > **Routing & work items:**
 > - Domain Concepts (terminology definitions, signal-to-repo routing, PRD directory path) — needed for `issue-creation` skill routing
@@ -216,7 +218,7 @@ Confirm which sections were filled and which were skipped.
 
 ## Step 7: Fresh Init — Skills & Secondary Config Files
 
-Ask the user (use `AskUserQuestion` tool with multi-select):
+Ask the user (multi-select):
 
 > "Which `project-workflows` skills do you plan to use? This determines which additional config files I'll generate."
 >

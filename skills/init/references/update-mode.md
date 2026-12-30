@@ -26,7 +26,7 @@ Example output format:
 
 ### U2: Action Menu
 
-Ask the user what they want to do (use `AskUserQuestion`):
+Ask the user what they want to do:
 
 > "What would you like to update?"
 >
@@ -52,17 +52,17 @@ Handle each option:
 **Fill in a PROJECT.md section:**
 - Ask: "Which section?" (present the list of unconfigured sections from the status dashboard).
 - Run the relevant interview sub-flow from Steps 4–6 for that section.
-- Use `Edit` tool to replace the `<!-- not-configured -->` stub with populated content.
+- Edit the file to replace the `<!-- not-configured -->` stub with populated content.
 
 **Configure a skill:**
 - Ask which skill (code-review / testing-static / testing-spec / testing-prd).
 - Run the relevant interview sub-flow from Step 7.
 - If the config file already exists with `<!-- pw-status: not-configured -->`, overwrite it entirely with the newly generated content (do not attempt to merge with the stub).
-- If the config file already exists with populated content, use `Edit` tool to surgically update sections.
+- If the config file already exists with populated content, make surgical edits to the affected sections.
 
 **Update repository details:**
 - Ask: "Which repository, and what do you want to change?"
-- Make surgical edits to the relevant `### {repo_name}` block in `## Tech Stacks Per Repo`, or the row in `## Repository Locations`, using `Edit` tool.
+- Make surgical edits to the relevant `### {repo_name}` block in `## Tech Stacks Per Repo`, or the row in `## Repository Locations`.
 
 **Refresh all:**
 - For each PROJECT.md section, read the current content and present it as the default, then ask if the user wants to change it.
