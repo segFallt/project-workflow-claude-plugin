@@ -90,7 +90,7 @@ All API calls in this skill use the following **standardized operation names**. 
 
 This skill operates in two phases:
 
-- **Phase 1: Initial Review Sweep** — one pass through all open CRs. Use the **`/loop` skill** to discover new CRs periodically (e.g., `/loop 2m /project-workflows:code-review`). The loop handles finding *new* CRs; Phase 2 handles tracking CRs that already received feedback.
+- **Phase 1: Initial Review Sweep** — one pass through all open CRs. To discover new CRs periodically, repeat this skill on a timer (`../../shared/tool-mapping.md`). The timer handles finding *new* CRs; Phase 2 handles tracking CRs that already received feedback.
 - **Phase 2: Feedback Monitoring Loop** — after the sweep, waits on the poll script for activity on any CR that received `request_changes` until it is merged, closed, or approved.
 
 **Activity-detection rule (referenced by both phases):** Relative to a **baseline timestamp**, a CR has new activity if EITHER (a) the CR's `updated_at` is newer than the baseline (code was pushed or metadata changed), OR (b) a comment — not authored by the review bot (this skill's own `<!-- claude-review -->` output) — has `created_at` after the baseline; in **Phase 2**, a non-bot discussion reply counts as well. The baseline differs by phase: **Phase 1** uses the `created_at` of the most recent comment containing the `<!-- claude-review -->` marker (found via `GET_CR_COMMENTS`, paginated through all pages) — it evaluates comments only, not discussions; **Phase 2** uses the tracked CR's `last_review_at`. If there is new activity → re-review; otherwise → skip (already reviewed).
@@ -102,7 +102,7 @@ rm -f "<PRIMARY_REPO_LOCAL_PATH>/.state-tracking/code-review/tracking.json"
 
 ### Phase 1: Initial Review Sweep
 
-> **Note on `/loop` integration:** When this skill is invoked via `/loop` (e.g., `/loop 2m /project-workflows:code-review`), each invocation runs Phase 1 (one sweep) and then Phase 2, which blocks in poll-script chunks until the tracking list is empty — so the next `/loop` sweep starts only after Phase 2 ends. You do NOT need to loop Phase 1 yourself — but you MUST complete Phase 2's monitoring loop fully before the invocation ends.
+> **Note on repeating on a timer:** When this skill runs on a timer, each invocation runs Phase 1 (one sweep) and then Phase 2, which blocks in poll-script chunks until the tracking list is empty. You do NOT need to loop Phase 1 yourself — but you MUST complete Phase 2's monitoring loop fully before the invocation ends. If a sweep or a review sub-agent from an earlier invocation in this session is still in progress, do not start another sweep; continue the earlier one.
 
 0. **Hydrate tracking list from state file** — before sweeping, check if a state file exists:
    - Resolve `<PRIMARY_REPO_LOCAL_PATH>` as the `local_path` of the first repo in `PROJECT.md § Repository Dependency Order`
@@ -119,7 +119,7 @@ rm -f "<PRIMARY_REPO_LOCAL_PATH>/.state-tracking/code-review/tracking.json"
 3. **For non-skipped CRs**, check deduplication — apply the **Activity-detection rule** (above) with the Phase 1 baseline (the most recent `<!-- claude-review -->` comment's `created_at`). Re-review if there is new activity; otherwise skip.
 4. **Fetch CR changes** (full diff) via `GET_CR_DIFF` (paginate through all pages) for CRs that need review
 5. **Fetch linked issues** — call `GET_CR_LINKED_ISSUES` for each CR. If any issues are returned, note their title, description, labels, and URL to pass to the sub-agent
-6. **Delegate to the Initial Review Sub-Agent** — read `./sub-agents/initial-review.md` and dispatch via the Agent tool, passing the diff, CR metadata, review standards, and any linked issue context
+6. **Delegate to the Initial Review Sub-Agent** — read `./sub-agents/initial-review.md` and dispatch a sub-agent with it, passing the diff, CR metadata, review standards, and any linked issue context
 7. **Post findings** based on sub-agent output:
    a. Post the summary comment via `POST_CR_COMMENT` using the Summary Comment template (see `./templates/comment-formatting.md`)
    b. Post inline comments per the **Inline Comments** section in `./templates/comment-formatting.md` (canonical rule for which findings go inline, praise handling, and post-failure fallback)
@@ -164,7 +164,7 @@ After the sweep, monitor all CRs in the tracking list until each is resolved. Th
    c. Fetch CR changes (full diff) via `GET_CR_DIFF` (paginate through all pages)
    d. Fetch linked issues via `GET_CR_LINKED_ISSUES`
    e. Fetch **all** discussions via `GET_CR_DISCUSSIONS` — you MUST paginate through every page of results (see the host-API `§ Pagination`, read per `shared/api-dispatch.md`). Pass the complete discussion set to the sub-agent so it understands what was previously flagged and how the author responded. Do not stop at the first page — incomplete data will cause review threads to be silently missed.
-   f. **Delegate to the Re-Review Sub-Agent** — read `./sub-agents/re-review.md` and dispatch via the Agent tool
+   f. **Delegate to the Re-Review Sub-Agent** — read `./sub-agents/re-review.md` and dispatch a sub-agent with it
    g. **Post updated findings and manage inline threads:**
       - Post the summary comment via `POST_CR_COMMENT` (include round number, see `./templates/comment-formatting.md`)
       - Post inline comments per the **Inline Comments** section in `./templates/comment-formatting.md`

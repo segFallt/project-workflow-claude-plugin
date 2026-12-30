@@ -14,6 +14,8 @@
 #   6. Each host-API skill (gitlab/github/gitea) has the section and operation
 #      anchors shared/api-dispatch.md extracts.
 #   7. Bundled Python scripts compile and their unit tests pass (needs python3).
+#   8. skills/ and shared/ name actions, not one agent tool's features (except
+#      shared/tool-mapping.md and shared/model-tiering.md).
 #
 # Exits 1 if any check fails, 0 if all pass.
 
@@ -272,6 +274,23 @@ else
       fail "scripts/tests unit tests failed"
     fi
   fi
+fi
+
+# ── 8. Skills and shared modules name actions, not one tool's features ───────
+#
+# Tool names belong in shared/tool-mapping.md (and shared/model-tiering.md, which
+# is Claude Code only), so the workflows run the same way on every agent tool.
+
+# Backticked names count too; /loop only as a command, not inside a path.
+TOOL_NAMES='`?(Agent|Skill|Edit|Bash)`?[ -]tool|`?Bash`? call|AskUserQuestion|run_in_background|(^|[^A-Za-z0-9_./-])/loop([^A-Za-z0-9_-]|$)|CLAUDE_CODE_'
+
+hits=$(cd "$REPO_ROOT" && grep -rnE "$TOOL_NAMES" skills shared | grep -vE '^shared/(tool-mapping|model-tiering)\.md:' || true)
+
+if [ -z "$hits" ]; then
+  pass "skills/ and shared/ name no tool-specific features"
+else
+  fail "tool-specific names outside shared/tool-mapping.md (describe the action instead):"
+  printf '%s\n' "$hits"
 fi
 
 # ── Summary ───────────────────────────────────────────────────────────────────

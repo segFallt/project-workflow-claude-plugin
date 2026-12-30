@@ -21,6 +21,8 @@ Read `.claude/project-config/PROJECT.md` — in particular `§ Design Documentat
 Plugin root: ${CLAUDE_PLUGIN_ROOT}
 If that is not a full path, the plugin root is the folder two levels above this skill's base directory. Write it as a full path without `..`. Paths in these instructions that start with `shared/`, `skills/` or `scripts/` are inside it. If a plugin file is missing, stop and report the full path you tried.
 
+Read `../../shared/tool-mapping.md`.
+
 ## Workflow
 
 ### Phase 1: Intake
@@ -29,11 +31,11 @@ Establish what change is being documented (feature, new service, architecture ch
 
 ### Phase 2: Codebase Context
 
-Read `../../shared/sub-agents/code-exploration.md` and dispatch it via the Agent tool (purpose `"issue-context"`) to gather the files, interfaces, and patterns relevant to the change. Skip only for a pure business-level BRD with no code surface.
+Read `../../shared/sub-agents/code-exploration.md` and dispatch a sub-agent with it (purpose `"issue-context"`) to gather the files, interfaces, and patterns relevant to the change. Skip only for a pure business-level BRD with no code surface.
 
 ### Phase 3: Sizing & Authoring
 
-Read `../../shared/sub-agents/doc-authoring.md` and dispatch it via the Agent tool, passing the change description, the Phase 2 codebase context, the profile, the docs root, and `{plugin_root}` (the plugin root stated under Environment Setup). It returns the sizing decision plus the drafted documents and their registration entries.
+Read `../../shared/sub-agents/doc-authoring.md` and dispatch a sub-agent with it, passing the change description, the Phase 2 codebase context, the profile, the docs root, and `{plugin_root}` (the plugin root stated under Environment Setup). It returns the sizing decision plus the drafted documents and their registration entries.
 
 When Phase 2 was skipped (pure BRD, no code surface), pass `n/a — no code surface` for the codebase-context placeholder so it is never left dangling.
 
@@ -54,4 +56,4 @@ Write each approved document to its `path`. Add each `registration` entry to `PR
 | Document sizing + drafting (`doc-authoring`) | User interaction and approval |
 | Codebase context (`code-exploration`) | Writing approved files; registering in `PROJECT.md` |
 
-Dispatch sub-agents with the **Agent tool**, passing `model` per `../../shared/model-tiering.md` — never invoke another skill via the Skill tool, and never nest coordinators.
+Dispatch **sub-agents** for this work, passing `model` per `../../shared/model-tiering.md` — never load another skill, and never nest coordinators.

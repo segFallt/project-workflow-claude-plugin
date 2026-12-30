@@ -69,7 +69,7 @@ Store `GIT_USER_NAME` and `GIT_USER_EMAIL` in shell variables for the session.
 
 ### Step 3: Build Authenticated Push URL
 
-Build a token-authenticated URL for push operations. It lives only in a shell variable — it is NOT written to any git config or remote definition — and is **defined in the same command as the push** (see Pushing below), never in an earlier Bash call, so each push states its target.
+Build a token-authenticated URL for push operations. It lives only in a shell variable — it is NOT written to any git config or remote definition — and is **defined in the same command as the push** (see Pushing below), never in an earlier command, so each push states its target.
 
 **GitLab:**
 ```bash

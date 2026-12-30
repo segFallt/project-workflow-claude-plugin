@@ -92,7 +92,7 @@ If that is not a full path, the plugin root is the folder two levels above this 
 
 ### Phase 2: Architecture & Solution Design
 
-1. **Delegate code exploration** — read `../../shared/sub-agents/code-exploration.md` and dispatch via the Agent tool, substituting `{purpose}` with `"design"`, to map out the files, functions, and patterns relevant to this change
+1. **Delegate code exploration** — read `../../shared/sub-agents/code-exploration.md` and dispatch a sub-agent with it, substituting `{purpose}` with `"design"`, to map out the files, functions, and patterns relevant to this change
 2. **Identify all artefacts that need to change:**
    - Source code files (handlers, services, models, etc.)
    - Test files (unit and integration)
@@ -122,12 +122,12 @@ git -C <WORKTREE_PATH> log --oneline --after="<created_at>"
    After creating each worktree, update the state file: add the worktree path to the `worktrees` map and set `phase=3`.
 
 2. **For multi-repo changes**, implement in the dependency order defined in `PROJECT.md § Repository Dependency Order`
-3. **Delegate implementation** — read `./sub-agents/implementation.md` and dispatch via the Agent tool per logical unit
+3. **Delegate implementation** — read `./sub-agents/implementation.md` and dispatch a sub-agent with it per logical unit
    - One sub-agent per repo is the recommended unit of delegation
    - For large changes within a single repo, split by layer (e.g., separate sub-agents for model changes vs. handler changes)
 4. **After each sub-agent completes**, run lint and tests directly:
    - See the **Commands** subsection for each repo in `PROJECT.md § Repository Locations`
-5. **If test writing is complex** (many test cases, significant integration test setup, or the acceptance criteria map to a large number of distinct cases), read `./sub-agents/test-writing.md` and dispatch via the Agent tool. **You** derive the concrete test cases from the issue's acceptance criteria first — where these are Gherkin, translate each `Scenario`'s `Given/When/Then` into specific test cases (citing the source scenario) and pass those as the `{specific test cases}`. The test-writing sub-agent receives derived cases; it does not parse Gherkin itself.
+5. **If test writing is complex** (many test cases, significant integration test setup, or the acceptance criteria map to a large number of distinct cases), read `./sub-agents/test-writing.md` and dispatch a sub-agent with it. **You** derive the concrete test cases from the issue's acceptance criteria first — where these are Gherkin, translate each `Scenario`'s `Given/When/Then` into specific test cases (citing the source scenario) and pass those as the `{specific test cases}`. The test-writing sub-agent receives derived cases; it does not parse Gherkin itself.
 6. **Fix any lint or test failures** — if a failure is non-trivial, delegate the fix to an implementation sub-agent with the error context
 7. **Commit incrementally** as each logical unit is complete:
    ```bash
@@ -165,11 +165,11 @@ git -C <WORKTREE_PATH> log --oneline --after="<created_at>"
 
 ### Polling Loop Mechanics (Phases 5–6)
 
-Phases 5 and 6 each run a polling loop governed by the two rules below. Each phase names its loop and enumerates its own exit conditions; these shared rules apply to both. Waiting is done by the poll script per `../../shared/poll-wait.md`: **one script chunk (one Bash call, up to 540 s) is one poll iteration.**
+Phases 5 and 6 each run a polling loop governed by the two rules below. Each phase names its loop and enumerates its own exit conditions; these shared rules apply to both. Waiting is done by the poll script per `../../shared/poll-wait.md`: **one script chunk (one command, up to 540 s) is one poll iteration.**
 
 #### Loop exit directive
 
-**DO NOT EXIT THE LOOP EARLY.** Keep polling until one of the loop's enumerated exit conditions (listed in the phase) is met. A chunk that ends with no change (exit `5`), "no new feedback", or "one cycle completed with no activity" is **NOT** an exit condition — the work is still in progress; continue polling. A poll result that `../../shared/poll-wait.md` says to stop on always ends the loop, in addition to the phase's exit conditions. If you do exit, you MUST announce: "Exiting {loop name} because: {reason}."
+**DO NOT EXIT THE LOOP EARLY.** Keep polling until one of the loop's enumerated exit conditions (listed in the phase) is met. A chunk that ends with no change (exit `5`), "no new feedback", or "one cycle completed with no activity" is **NOT** an exit condition — the work is still in progress; continue polling. A poll result that `../../shared/poll-wait.md` says to stop on always ends the loop, in addition to the phase's exit conditions. So does a step that needs the user's answer or approval when no user can answer (`../../shared/tool-mapping.md`). If you do exit, you MUST announce: "Exiting {loop name} because: {reason}."
 
 #### State reconcile (every chunk exit)
 
@@ -191,7 +191,7 @@ When each script chunk exits: read the state file, reconcile the loop's pointers
    b. Fetch job log trace and read the tail (last 100 lines) for the error
    c. Diagnose the root cause
    d. Present diagnosis and proposed fix to the user; wait for approval
-   e. Read `./sub-agents/implementation.md` and dispatch via the Agent tool to fix the failure
+   e. Read `./sub-agents/implementation.md` and dispatch a sub-agent with it to fix the failure
    f. Commit and push the fix; return to step 1 with a fresh budget, keeping the last fingerprint (the new pipeline wakes the wait)
 3. **On pipeline still running** (exit `0` with `terminal: false`, or exit `5` within budget): return to step 1. Do NOT exit.
 4. **On pipeline stuck** (exit `5` with the budget spent): Handle per **Error Handling** ("CI stuck") — then wait for the user's guidance
@@ -230,7 +230,7 @@ When each script chunk exits: read the state file, reconcile the loop's pointers
    b. **If `review_round` > `max_review_rounds`:** Pause and handle per **Error Handling** ("Max review rounds exceeded"). If the user says stop, proceed to Phase 7.
    c. Present the **Review Feedback Report** (template: `./templates/review-feedback-report.md`) to the user and wait for approval before making any changes
    d. Fetch CR changes via `GET_CR_DIFF` (paginate through all pages) to provide diff context to the sub-agent
-   e. Read `./sub-agents/review-feedback.md` and dispatch via the Agent tool, passing all unresolved discussions, the diff, the worktree path, and the original Design Document
+   e. Read `./sub-agents/review-feedback.md` and dispatch a sub-agent with it, passing all unresolved discussions, the diff, the worktree path, and the original Design Document
    f. After the sub-agent completes, run lint and tests locally in the worktree:
       - See the **Commands** subsection for each repo in `PROJECT.md § Repository Locations`
       - If lint/tests fail, fix before pushing (delegate to implementation sub-agent if non-trivial)
@@ -325,7 +325,7 @@ Use lowercase, hyphens only, no special characters. Keep `{short-description}` t
 
 ### Sub-Agent Reference
 
-Each sub-agent is dispatched the same way: **read its prompt file and dispatch via the Agent tool, substituting all `{placeholder}` values defined in that file, with `model` resolved for its Tier key per `../../shared/model-tiering.md`.** The dispatch instructions are also given inline at the phase steps below; the same `model` rule applies there.
+Each sub-agent is dispatched the same way: **read its prompt file and dispatch a sub-agent with it, substituting all `{placeholder}` values defined in that file, with `model` resolved for its Tier key per `../../shared/model-tiering.md`.** The dispatch instructions are also given inline at the phase steps below; the same `model` rule applies there.
 
 | Sub-agent | Prompt path | Tier key | Dispatched at | Returns |
 |-----------|-------------|----------|---------------|---------|
@@ -350,7 +350,7 @@ Each sub-agent is dispatched the same way: **read its prompt file and dispatch v
 
 ## Requirements Documentation
 
-Do not decide which documents a change needs here — delegate that to the shared `doc-authoring` sub-agent (the single owner of documentation sizing and authoring). Read `../../shared/sub-agents/doc-authoring.md` and dispatch it via the Agent tool, passing the change description, the Phase 2 code-exploration output, the project's documentation profile and docs root (`PROJECT.md § Design Documentation`), the target repo, and `{plugin_root}` (the plugin root stated under **Repository Host API**). It reads the escalation matrix in `shared/documentation-taxonomy.md`, drafts or updates the required documents from the templates, writes any Gherkin acceptance criteria, and returns their registration entries.
+Do not decide which documents a change needs here — delegate that to the shared `doc-authoring` sub-agent (the single owner of documentation sizing and authoring). Read `../../shared/sub-agents/doc-authoring.md` and dispatch a sub-agent with it, passing the change description, the Phase 2 code-exploration output, the project's documentation profile and docs root (`PROJECT.md § Design Documentation`), the target repo, and `{plugin_root}` (the plugin root stated under **Repository Host API**). It reads the escalation matrix in `shared/documentation-taxonomy.md`, drafts or updates the required documents from the templates, writes any Gherkin acceptance criteria, and returns their registration entries.
 
 Commit the authored/updated documents in the same branch as the implementation. Two related **code** artifacts remain the implementation's responsibility (they are not documents): update `.env.example` when you add an environment variable, and regenerate stubs when a proto contract changes.
 

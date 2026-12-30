@@ -2,6 +2,8 @@
 
 Plugin default model tier for each sub-agent key.
 
+**Applies to Claude Code only.** On any other tool, do not pass `model` (`tool-mapping.md`).
+
 | Key | Default |
 |-----|---------|
 | `code-exploration` | `sonnet` |

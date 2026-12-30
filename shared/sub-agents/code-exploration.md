@@ -11,7 +11,7 @@ This sub-agent is dispatched by skill orchestrators to explore the codebase befo
 
 ## Prompt Template
 
-Dispatch this prompt via the Agent tool, substituting all `{placeholder}` values, and pass `model` resolved for key `code-exploration` per `shared/model-tiering.md` (omit when it resolves to `inherit`):
+Dispatch a sub-agent with this prompt, substituting all `{placeholder}` values, and pass `model` resolved for key `code-exploration` per `shared/model-tiering.md` (omit when it resolves to `inherit`):
 
 ```
 You are a code explorer for the project described in `.claude/project-config/PROJECT.md`.

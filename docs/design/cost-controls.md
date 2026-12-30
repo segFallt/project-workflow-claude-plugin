@@ -76,12 +76,12 @@ A Python standard-library script that owns the per-host logic. The coordinator p
 
 ## Data flow
 
-**Dispatch.** A coordinator reaches a dispatch site with a tier key. It resolves the model once per key per run:
+**Dispatch.** A coordinator reaches a dispatch site with a tier key. On Claude Code it resolves the model once per key per run (on OpenCode it passes no `model`, see `shared/tool-mapping.md`):
 
 1. The `PROJECT.md § Agent Model Tiering` row for the key is used as written and is not capped. A missing file or section skips this step. An unknown key or invalid value is ignored with one warning and falls through.
 2. If the user's `CLAUDE_CODE_SUBAGENT_MODEL` is set and is not `inherit`, `model` is omitted so the user's setting applies. `CLAUDE_CODE_SUBAGENT_MODEL_FORCE=1` overrides everything at the platform level.
 3. Otherwise the plugin default applies, unless it is a higher tier than the session model (`haiku` < `sonnet` < `opus`) or the session model cannot be ranked. Then the result is `inherit`.
-4. `inherit` means `model` is omitted, because the Agent tool accepts model names only.
+4. `inherit` means `model` is omitted, because Claude Code's sub-agent dispatch accepts model names only.
 5. A dispatch with no tier key omits `model`. The coordinator never picks a model ad hoc.
 
 The session model is the one named in the coordinator's system prompt. This is observed behaviour, not documented, because no documented way exists for a skill to read its own model. If the coordinator cannot name it, the cap yields `inherit`.
@@ -123,7 +123,7 @@ python3 <plugin root>/scripts/poll-until-change.py \
 
 ### Wait mode and permissions
 
-`shared/poll-wait.md` requires one foreground Bash call with a 600000 ms timeout, as the whole command (no `source`, `cd` or `&&` around it, so the permission rule matches). It forbids `run_in_background`, `Monitor` and sleep loops. A skill cannot tell interactive from headless mode, and in `-p` mode background Bash is killed shortly after the result. The 540 s chunk stays under the 600 s Bash cap.
+`shared/poll-wait.md` requires one foreground command, as the whole command (no `source`, `cd` or `&&` around it, so the permission rule matches). `shared/tool-mapping.md` gives the call for each agent tool, with a 600000 ms timeout, and forbids background waiting (`run_in_background` and `Monitor` on Claude Code, `background` on OpenCode) and sleep loops. The reason is that one foreground command works the same way on both tools. Claude Code's documentation says a `-p` run waits for a background command, so an early stop is no longer the reason. The 540 s chunk stays under the 600 s cap of both tools.
 
 The skill's `allowed-tools: Bash(python3 ${CLAUDE_PLUGIN_ROOT}/scripts/poll-until-change.py *)` pre-approves the script only for the invoking turn. The README and the skills' Prerequisites document the permanent rule `Bash(python3 */scripts/poll-until-change.py *)` for unattended loops. `init` does not write settings.
 
@@ -168,7 +168,7 @@ Each rejected lever was weighed and dropped for the stated reason.
 - **`disable-model-invocation` as a cost lever.** Rejected. The baseline measured no first-turn tokens from the plugin in `-p` mode, so there is nothing to save. The interactive effect was not measured. Tracked in #72, closed as won't-do.
 - **`${CLAUDE_PLUGIN_ROOT}` inside `shared/` files.** Rejected. It is not substituted on Read and not exported to Bash. Hence the per-`SKILL.md` `Plugin root:` line. Tracked in #71.
 - **The undocumented "Base directory for this skill" header as the path source.** Rejected for Claude Code: it is not a documented contract there. It is the fallback only where the variable is not substituted, as in OpenCode, which offers no other source (see Plugin root rule). Tracked in #71 and #82.
-- **Background or `Monitor` waiting for the poll script.** Rejected. A skill cannot tell interactive from headless mode, and background Bash is killed shortly after the result in `-p`. Foreground chunks work in both. Tracked in #73.
+- **Background or `Monitor` waiting for the poll script.** Rejected. One foreground command works the same way on Claude Code and OpenCode, in interactive and headless runs. Tracked in #73 and #83.
 - **Letting the coordinator choose sub-agent models ad hoc.** Rejected. The baseline saw an implementation sub-agent run on Haiku in one run. Unkeyed dispatches pass no model instead, so they use `CLAUDE_CODE_SUBAGENT_MODEL` if set, else the session model. Tracked in #70.
 
 ## Measurement method
