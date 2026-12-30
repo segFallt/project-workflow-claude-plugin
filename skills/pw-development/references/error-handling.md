@@ -14,7 +14,7 @@
 | Cross-repo dependency not merged | Block downstream CR; notify user which upstream CR must merge first |
 | Lint/test fail locally | Do not create CR; fix first, then push |
 | Merge conflicts on branch | Rebase onto `main`; if conflicts are complex, ask user for guidance |
-| CR closed unexpectedly during feedback loop | Notify user; confirm whether to reopen or abort. Proceed to Phase 7 cleanup. |
+| CR closed unexpectedly during feedback loop | Notify user. Proceed to Phase 7 cleanup. |
 | CR has conflicts after review fix push | Notify user; offer to rebase onto `main`. If conflicts are complex, ask for guidance before proceeding. |
 | Review feedback sub-agent disagrees with reviewer | Surface the disagreement to the user with both perspectives. Add to `skipped` — do not auto-resolve. |
 | Discussion resolve API fails | Log the error and continue with remaining discussions. Report any unresolved threads to the user at the end of the round. |

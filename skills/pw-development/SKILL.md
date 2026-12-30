@@ -221,7 +221,7 @@ When each script chunk exits: read the state file, reconcile the loop's pointers
       - Group threads by `position.new_path` where available
 
 3. **If no new actionable feedback:** Update `last_checked_at` = now; `review_round` is unchanged.
-   - **If no threads are open** (nothing left to address), the head differs from `cr.reported_head_sha` (or it is unset), and the latest pipeline for that head succeeded (`GET_CR_PIPELINES`): give a readiness report — the CR is **ready for a maintainer to merge** at head `{head_sha}`, taken from this poll's `GET_CR` (GitLab `diff_refs.head_sha`/`sha`; GitHub/Gitea `head.sha`) — and write that SHA to `cr.reported_head_sha`. Never offer to merge; keep polling for a terminal state.
+   - **If no threads are open** (nothing left to address), the head differs from `cr.reported_head_sha` (or it is unset), and the latest pipeline for that head succeeded (`GET_CR_PIPELINES`): give a readiness report — the CR is **ready for a maintainer to merge** at head `{head_sha}`, taken from this poll's `GET_CR` (GitLab `diff_refs.head_sha`/`sha`; GitHub/Gitea `head.sha`) — and write that SHA to `cr.reported_head_sha`. Never offer to merge. The report is a progress note, not your final reply: do not end your turn.
    - **If the user explicitly instructs you to merge this CR** (see Role & Objective): read `./references/explicit-merge.md` and follow it.
    - Return to step 2.
 
@@ -262,12 +262,11 @@ When each script chunk exits: read the state file, reconcile the loop's pointers
 
 This phase runs when the CR reaches a terminal state (merged, closed, or user stops).
 
-1. **Remove worktrees** for all repos involved in this task:
+1. **Remove worktrees** for all repos involved in this task, using each path in the state file's `worktrees` map:
    ```bash
-   git -C <REPO_LOCAL_PATH> worktree remove \
-     <WORKTREES_BASE>/{branch_name}/{repo_name}
+   git -C <REPO_LOCAL_PATH> worktree remove <WORKTREE_PATH>
    ```
-   Repeat for each repo. Clean up stale entries with `git worktree prune`.
+   Repeat for each repo. Clean up stale entries with `git worktree prune`. If git refuses because a worktree has modified or untracked files, do not force it: keep that worktree and the state file (skip step 2), remove `loop.last_fingerprint_activity` from the file so that a resume reads the current state at once, and tell the user the path.
 
 2. **Delete the state file:**
    ```bash

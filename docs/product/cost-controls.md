@@ -38,9 +38,9 @@ Project owners and operators who configure a project with this plugin and run it
 
 ### Waiting on CI and review activity
 
-13. `pw-development` and `pw-code-review` wait for pipeline or review changes with a bundled poll script, in foreground chunks of at most 540 seconds. They take a model turn per chunk, not per poll, and act only when the script reports a change.
+13. `pw-development` and `pw-code-review` wait for pipeline or review changes with a bundled poll script, in foreground chunks of at most 540 seconds. They take a model turn per chunk, not per poll, and act only when the script reports a change. A wait starts, and is repeated, in the same turn until the skill's exit condition is met; for `pw-development`, that is normally when the change request is merged or closed. A wait without a budget has no limit, and the skill does not set one of its own. A report written between two chunks does not end the turn. The turn still ends when a step needs the user's answer or a sub-agent's result, or when the poll script's result says to stop. A message the user sends during a wait is normally read when the current chunk ends, up to 540 seconds later.
 14. The poll script ignores activity by the identity that owns the token, so a skill's own comments do not wake it.
-15. `pw-development` treats a pipeline as stuck when 20 minutes of waiting pass with no terminal status. It then follows its CI-stuck path and reports to the user.
+15. `pw-development` treats a pipeline as stuck when 20 minutes of waiting pass with no terminal status. It then follows its CI-stuck path and reports to the user. The testing skills give their CI wait the same budget, then report the missing or stuck pipeline and wait for guidance.
 16. When the host rejects the token repeatedly, the wait stops and the skill tells the user. It does not retry unchanged.
 17. `python3` (standard library only) is a documented prerequisite. The README and the skills' Prerequisites document a permanent `permissions.allow` rule for the poll script, because the skill's own pre-approval lasts only for the turn that invokes it.
 18. When the poll script cannot run, the wait stops and the skill shows the user the error.
@@ -134,6 +134,16 @@ Feature: Cost-controlled skill execution
     When the pw-development skill waits for the pipeline result
     Then the coordinator takes at most one turn per wait chunk instead of one per poll
     And it acts on the pipeline only after its state changes
+
+  Scenario Outline: The wait for a merge goes on in the same turn
+    Given the pw-development skill has reported a change request ready
+    When the change request is <outcome> after one or more wait chunks with no change
+    Then the skill removes the worktree and the state file in the same turn
+
+    Examples:
+      | outcome |
+      | merged  |
+      | closed  |
 
   Scenario: A pipeline with no result is reported as stuck
     Given a change request whose pipeline reaches no terminal status within 20 minutes of waiting
