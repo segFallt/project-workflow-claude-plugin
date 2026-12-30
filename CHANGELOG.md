@@ -5,6 +5,90 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.0.0] - 2026-12-30
+
+This release renames every skill and adds support for OpenCode V2. To install it on OpenCode, follow [the README's OpenCode V2 section](https://gitlab.n3.pingleberry.com/code-agent-workspace/project-workflow-claude-plugin/-/blob/v2.0.0/README.md#opencode-v2).
+
+### Upgrading from 1.9.0
+
+1. Update the plugin, then restart Claude Code. If you added the marketplace from a cloned folder, first check out `v2.0.0` in that folder (`git fetch --tags && git checkout v2.0.0`).
+
+   ```bash
+   claude plugin marketplace update project-workflows-marketplace
+   claude plugin update project-workflows@project-workflows-marketplace
+   ```
+
+   If you installed it with `--scope project`, add `--scope project` to the second command.
+
+2. In each project, run `/project-workflows:pw-init` and choose update mode. It shows what it will change and asks first.
+3. Change the old names in your own scripts, `/loop` commands and permission rules, for example `/project-workflows:code-review` to `/project-workflows:pw-code-review`. Scheduled commands with old names stop working.
+
+| Old name | New name |
+|----------|----------|
+| `code-review` | `pw-code-review` |
+| `development` | `pw-development` |
+| `documentation` | `pw-documentation` |
+| `gitea-api` | `pw-gitea-api` |
+| `github-api` | `pw-github-api` |
+| `gitlab-api` | `pw-gitlab-api` |
+| `init` | `pw-init` |
+| `plain-language` | `pw-plain-language` |
+| `testing-spec` | `pw-testing-spec` |
+| `testing-static` | `pw-testing-static` |
+| `work-item` | `pw-work-item` |
+| `issue-creation` (removed) | `pw-work-item` |
+| `testing-prd` (removed) | `pw-testing-spec` |
+
+### Added
+
+- `shared/tool-mapping.md`: how Claude Code and OpenCode V2 perform each action the skills name (#83).
+- CI fails when a skill's folder name and `name:` differ (#85).
+- README instructions for installing, updating and running the plugin on OpenCode V2, with a table of supported tools (#87).
+- A release guide step that checks the release candidate in OpenCode (#87).
+- Requirements and design documents for multi-tool support: `docs/product/multi-tool-support.md` and `docs/design/multi-tool-support.md` (#91).
+- OpenCode users can choose a sub-agent's model by role by defining an agent `pw-<role>` (#88).
+- `pw-init` offers to move its instruction block to `AGENTS.md`, to add an `@AGENTS.md` import when Claude Code would skip that file, and to remove an extra copy of the block (#90).
+
+### Changed
+
+- **BREAKING:** all skills have a `pw-` prefix, for example `/project-workflows:pw-code-review`. The old names no longer work (#85).
+- The config version (`pw-version`) is `1.7.0`. Run `pw-init` in update mode to move an existing project to the new names; it also lists names it leaves for you to change, including permission rules in `.claude/settings.json` (#85).
+- The poll script reports "no change" with exit code `5` instead of `2` (#81).
+- Sub-agents that write documents receive full paths to the plugin's taxonomy and templates (#82).
+- A repository host token set in the environment takes priority over the credential file, which is now optional (#84).
+- `pw-code-review` says at the start of the run when it falls back to the general token (#84).
+- Skills and shared modules describe actions instead of naming Claude Code features (#83).
+- Model tiering applies to Claude Code only (#83).
+- `pw-init` no longer creates `PRD-MANIFEST.md`. It still offers to convert an existing one and never deletes it (#89).
+- The `CLAUDE.md` block that `pw-init` writes lists `pw-work-item` and `pw-documentation` (#89).
+- `pw-init` asks for feature categories, ID prefixes, spec sources, test methods and priorities when setting up `pw-testing-spec` (#89).
+- `pw-init` and the documentation say that `PROJECT.md § Agent Model Tiering` applies to Claude Code only (#88).
+- `pw-init` writes the block to `AGENTS.md` when the project has one, in setup and after update actions (#90).
+
+### Removed
+
+- **BREAKING:** the `issue-creation` skill. Use `pw-work-item`, which creates the item without first showing a draft for approval (#89).
+- **BREAKING:** the `testing-prd` skill. Use `pw-testing-spec`, which still reads an existing `PRD-MANIFEST.md` when there is no `SPEC-MANIFEST.md` (#89).
+
+### Fixed
+
+- A wait no longer repeats without end when the poll script cannot run (missing file, no `python3`, Python error). The skill stops and shows the error (#81).
+- Skills can find the plugin's files on agent tools that do not fill in `${CLAUDE_PLUGIN_ROOT}`, such as OpenCode (#82).
+- A missing plugin file stops the run and reports the path that was tried (#82).
+- An empty entry in the credential file no longer erases a token set in the environment (#84).
+- Skills stop before making changes when no token is found, and name the variable and the file (#84).
+- Identity lookup and branch push load the token in their own command, so a token kept only in the file works (#84).
+- When no user can answer, a step that needs an answer or approval ends the run with `Approval missing:` instead of assuming approval (#83).
+- A failed sub-agent is shown to the user and its step is not treated as done (#83).
+- A timed `pw-code-review` run does not start a second sweep while an earlier one is still in progress (#83).
+- A `SPEC-MANIFEST.md` that was never configured no longer hides a filled `PRD-MANIFEST.md` (#89).
+- A project with only `.claude/CLAUDE.md` no longer gets a second instruction file (#90).
+
+### Known issues
+
+- On OpenCode V2, `pw-development` can stop before the merge request is merged, so it does not clean up. After the merge, run `pw-development` on the same issue again and choose to resume: it then removes the worktree and state file ([#95](https://gitlab.n3.pingleberry.com/code-agent-workspace/project-workflow-claude-plugin/-/work_items/95)).
+- On both tools, `pw-development` can start waiting for the merge without telling you that the merge request is ready ([#95](https://gitlab.n3.pingleberry.com/code-agent-workspace/project-workflow-claude-plugin/-/work_items/95)).
+
 ## [1.9.0] - 2026-10-08
 
 Cost controls for skill execution (#67). Sub-agents run on a model tier chosen per role, waiting on CI and review activity no longer spends a model turn per poll, and coordinators read only the host-API sections they need.
