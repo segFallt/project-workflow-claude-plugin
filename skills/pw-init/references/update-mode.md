@@ -85,19 +85,27 @@ Handle each option:
 
 The current config version is `1.7.0`. If any file's `<!-- pw-version:` stamp reads `1.0.0`, `1.0.1`, `1.2.0`, `1.3.0`, `1.4.0`, `1.5.0`, or `1.6.0`, offer to migrate it (match version strings explicitly — e.g. `reads 1.3.0` — rather than by numeric comparison, to avoid ambiguity with strings like `1.10.0`). First work out the changes of the **1.7.0 step** below, without editing anything, and show them. Then ask, naming only the changes newer than `{stamp}`:
 
-> "Some config files use an older version (`{stamp}`). I can migrate them to `1.7.0` while preserving your content. Changes up to 1.3.0: `§ Infrastructure` → `§ Local Development` in TEST-MATRIX.md and `testing-2.md` → `pw-testing-spec` in PRD-MANIFEST.md (from 1.0.0); and, for 1.3.0, `PROJECT.md § Design Documentation` gains `### Documentation Profile`, `### Docs Root`, and `### Spec Sources` subsections, plus a new `SPEC-MANIFEST.md` for `pw-testing-spec`. For 1.4.0, `REVIEW-CRITERIA.md` is renamed to `STANDARDS.md` on the normalized `Category | What to check | Severity` schema (`## Universal` → `## Universal Principles`; per-repo sections gain a `Severity` column). For 1.5.0, `PROJECT.md` gains a new `## Work Item Conventions` section (after `## Domain Concepts`, with `### Hierarchy & Typing`, `### Lifecycle & Status`, and `### Comment & Body Conventions` subsections) consumed by the `pw-work-item` skill. For 1.6.0, `PROJECT.md` gains an optional `## Agent Model Tiering` section (after `## Work Item Conventions`) that overrides the plugin's default sub-agent model tiers. For 1.7.0, skills gain a `pw-` prefix and the old names no longer work; the lines that would change are shown above. Would you like to migrate now?"
+> "Some config files use an older version (`{stamp}`). I can migrate them to `1.7.0` while preserving your content. Changes up to 1.3.0: `§ Infrastructure` → `§ Local Development` in TEST-MATRIX.md and `testing-2.md` → `pw-testing-spec` in PRD-MANIFEST.md (from 1.0.0); and, for 1.3.0, `PROJECT.md § Design Documentation` gains `### Documentation Profile`, `### Docs Root`, and `### Spec Sources` subsections, plus a new `SPEC-MANIFEST.md` for `pw-testing-spec`. For 1.4.0, `REVIEW-CRITERIA.md` is renamed to `STANDARDS.md` on the normalized `Category | What to check | Severity` schema (`## Universal` → `## Universal Principles`; per-repo sections gain a `Severity` column). For 1.5.0, `PROJECT.md` gains a new `## Work Item Conventions` section (after `## Domain Concepts`, with `### Hierarchy & Typing`, `### Lifecycle & Status`, and `### Comment & Body Conventions` subsections) consumed by the `pw-work-item` skill. For 1.6.0, `PROJECT.md` gains an optional `## Agent Model Tiering` section (after `## Work Item Conventions`) that overrides the plugin's default sub-agent model tiers. For 1.7.0, skills gain a `pw-` prefix and the old names no longer work, and the plugin's block is replaced with its current text; the changes are shown above. Would you like to migrate now?"
 
 If no: change nothing, neither a file, a stamp nor the instruction block.
 
 If yes: for each file stamped `1.5.0` or older, read the existing content, extract user-populated values by section, and regenerate the file with the current structure. `PRD-MANIFEST.md` has no template, so edit it in place, changing only the version stamp and the skill name (to `pw-testing-spec`). Apply every step after the file's stamp, in version order — a 1.4.0 or older `PROJECT.md` gets both heading inserts in one pass. The Design Documentation subsections (1.3.0) add no `##` heading, but two later steps do: 1.4.0→1.5.0 inserts `## Work Item Conventions` after `## Domain Concepts`, then 1.5.0→1.6.0 inserts `## Agent Model Tiering` after `## Work Item Conventions` (each as a `<!-- not-configured -->` stub, or offer its Step 6 interview), so the file matches the 16-heading required list. For the `REVIEW-CRITERIA.md` → `STANDARDS.md` rename specifics, see the dedicated migration block below. A `1.6.0` file already has the current structure: never regenerate it. Last, apply the **1.7.0 step** and set the version stamp of every stamped file to `1.7.0`.
 
-**No older stamp** (a missing stamp or an old name in a block brought you here): run only the **1.7.0 step**. Show its changes, ask whether to make them, and if yes change only the names, not the stamps. If there is nothing to change, do not ask.
+**No older stamp** (a missing stamp or an old name in a block brought you here): run only the **1.7.0 step**. Show its changes, ask whether to make them, and if yes make the changes of the 1.7.0 step, but leave the stamps. If there is nothing to change, do not ask.
 
-**1.7.0 step: prefixed skill names.** Edit in place: never regenerate a file for this step, and change nothing but these names and the version stamps.
+**1.7.0 step: prefixed skill names.** Edit in place: never regenerate a file for this step, and change nothing but these names, the version stamps, the plugin's block and the lines about removed skills, as set out below.
 
 Look in:
 - `.claude/project-config/`: `PROJECT.md`, `STANDARDS.md`, `TEST-MATRIX.md`, `SPEC-MANIFEST.md`, `PRD-MANIFEST.md` and `.env.example`. Never open or edit `.env`
 - the `## Project Workflows Configuration` block in `CLAUDE.md`, `.claude/CLAUDE.md` and `AGENTS.md`: check all three. The block ends at the next `#` or `##` heading, or at the end of the file. Leave the rest of the file alone
+
+**The block.** A block that has `project-workflows:<old name>` is not renamed line by line: replace it with the contents of `./references/claude-md-block.md`, keeping the lines the user added to it. An `@` import line is not part of the block, so it stays where it is, and file names that are the same file count once (`./references/instruction-file.md`).
+
+- The plugin's own lines are the headings, the "Config directory", "Note" and "State directory" lines, the bullets for its config files (including `REVIEW-CRITERIA.md` and `PRD-MANIFEST.md`), and the skills table's header and its rows for the plugin's skills.
+- Every other line is the user's. Keep a user's table row in the table and a user's bullet in the list, and put their other lines after the new text.
+- If one of the plugin's own lines was edited, ask what to do with the edit.
+
+**Names.** The table and the forms below, and the rule for removed skills, apply to the config files and to the user's lines kept in a block, not to the plugin's own lines.
 
 | Old name | New name |
 |----------|----------|
@@ -133,7 +141,9 @@ Match the whole name only. Leave everything else, including:
 - a backticked word that means something else, such as a `development` branch or an `init` command
 - old names without backticks that are in neither of the first two forms
 
-Show each change as the file, the line before and the line after. If you cannot tell whether a name means the skill, mark it as unsure and ask.
+**Lines about removed skills.** Where replacing `issue-creation` or `testing-prd` would make a line, list or table name one skill twice, or call a current skill deprecated, legacy or superseded, do not make the plain replacement. Propose a corrected line, or propose to remove a line that is only about the removed skill. Mark it as unsure and ask. If the user rejects the proposal, the line stays as it is.
+
+Show each change as the file, the line before and the line after. For a block, show the new text, the user's lines that are kept (before and after, where a name changes) and, quoted in full, every old line that will not be in the new block, so that the user can spot an edit of their own. For a line to remove, show the line and say that it goes. If you cannot tell whether a name means the skill, mark it as unsure and ask.
 
 After the preview, also list each `project-workflows:<old name>` outside the blocks in `CLAUDE.md`, `.claude/CLAUDE.md` and `AGENTS.md`, and in `.claude/settings.json` and `.claude/settings.local.json` (a permission rule such as `Skill(project-workflows:code-review)` no longer matches). Give the file, the line and the new name, for the user to update. Never edit these lines.
 
@@ -149,5 +159,7 @@ After the preview, also list each `project-workflows:<old name>` outside the blo
 > "You have a legacy `PRD-MANIFEST.md`. `pw-testing-spec` reads the more general `SPEC-MANIFEST.md` (spec sources include `.feature` files and issues) and falls back to `PRD-MANIFEST.md` when it is absent or not configured — so no action is required. Would you like me to generate a `SPEC-MANIFEST.md` from your `PRD-MANIFEST.md` now? I will keep `PRD-MANIFEST.md` in place."
 
 Only migrate on explicit confirmation. Generate `SPEC-MANIFEST.md` from `skills/pw-init/templates/SPEC-MANIFEST.md`, carrying over the PRD directory (as a Spec Source), Extraction Rules (under `### PRD / requirement Markdown`, keeping the template's Gherkin and issue rules), Test ID Prefixes, Feature Priorities, and Deduplication Rules. The conversion never deletes or changes `PRD-MANIFEST.md`.
+
+**`PRD-MANIFEST.md` no longer read:** after a confirmed migration or a conversion, if `PRD-MANIFEST.md` exists and either it is a stub, or `SPEC-MANIFEST.md` exists and is not a stub, tell the user that `PRD-MANIFEST.md` is not read and can be deleted. But if `SPEC-MANIFEST.md` still has `REPLACE THIS` placeholders in place of values that `PRD-MANIFEST.md` has (the PRD row of `## Spec Sources`, `## Test ID Prefixes` or `## Feature Priorities`), say that it is not read, and to copy its values over before deleting it. Never delete it yourself.
 
 > **Maintenance note:** When existing config files must be migrated in future, update this section with the new version, the previous versions that require migration, and the delta. Use explicit version string matching.

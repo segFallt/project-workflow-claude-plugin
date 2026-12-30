@@ -89,6 +89,12 @@ The first line reads one variable from the file in a subshell, so an empty entry
 
 OpenCode takes a skill's ID from its folder, and a later source with the same ID wins. Explicit `skills` entries are registered last. A generic name therefore replaces, or is replaced by, a skill of the same name without notice. Every skill has the `pw-` prefix, and `.ci/validate-frontmatter.ts` fails when a folder name and `name:` differ.
 
+Projects hold the old names, so `pw-init` update mode has a step for them ([update-mode.md](../../skills/pw-init/references/update-mode.md), "1.7.0 step"):
+
+- **Config files:** names are replaced in place.
+- **Guide block:** replaced with the current text, not renamed. Renaming kept the old descriptions around the new names, so the table named one skill in two rows (#98). The plugin ships no copy of older blocks, so the step lists which lines are the plugin's. All other lines are kept, with old names in them replaced, and the preview shows the lines that go.
+- **Removed skills:** where the replacement would contradict the line around it, `pw-init` proposes a correction and the user decides.
+
 ## Data flow
 
 A workflow run, with the steps that differ:
@@ -161,7 +167,7 @@ This is what the work items (`#`) and their merge requests (`!`) record before t
 | Waiting and dispatch | On both tools, a question was held for its answer, a sub-agent result arrived before the next step, and a 285-second pipeline wait ran as one command (!82). Against a stand-in GitLab, with the merge or close coming after one 540-second review wait with no change, `pw-development` on OpenCode (`claude-sonnet-5.5`) kept waiting and cleaned up in 6 of 6 runs, and in 1 run with two such waits. One `pw-development` run on Claude Code and one `pw-code-review` run on OpenCode also kept waiting. Longer waits were not tried, and some sessions weighed stopping. With an earlier draft of the rule, which did not say that a wait without a budget has no limit, 2 of 6 ended their turn after the first wait (#96) |
 | Unattended approval | On OpenCode, 1 of 4 small-model runs reached a refused question and stopped; the other 3 skipped the skill or its steps (#83). One `claude-sonnet-5.5` run of `development` ended with `Approval missing:` and changed nothing (!82). Neither is proof |
 | Token loading | The environment and the file both load the right token (#84) |
-| Upgrade | On Claude Code, `pw-init` update mode moved a 1.9.0 project to the new names, changed nothing when declined, and `pw-code-review` skipped a merge request that 1.9.0 had reviewed (!84) |
+| Upgrade | On Claude Code, `pw-init` update mode moved a 1.9.0 project to the new names, changed nothing when declined, and `pw-code-review` skipped a merge request that 1.9.0 had reviewed (!84). After the release, on Claude Code 2.1.358 (`sonnet`), upgrades of 1.9.0 projects replaced the guide block, kept the user's lines and renamed an old command in one, quoted the dropped lines, asked about an edited plugin line and the two removed-skill lines, changed nothing when declined, and said that `PRD-MANIFEST.md` can be deleted where it was a placeholder or `SPEC-MANIFEST.md` was filled in. With an unfilled template as `SPEC-MANIFEST.md`, it said to copy the values over first (#98) |
 | Skill names | On OpenCode, another source's `code-review` and the plugin's `pw-` skills were all listed (!84) |
 | Sub-agent models | `pw-development` on OpenCode against a fake GitLab: nothing set, `general` set, `pw-code-exploration` set (5 of 5) and a missing model all behaved as designed (#88) |
 | Installation | On OpenCode, following the README from an empty home folder listed all 11 skills, and a newer tag was picked up (!85) |

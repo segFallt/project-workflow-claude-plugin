@@ -55,7 +55,7 @@ Requirements 5 to 8 are instructions to the model. No code in the plugin enforce
 10. `pw-init` writes its guide to one instruction file: `AGENTS.md` when the project has one, otherwise `CLAUDE.md` or `.claude/CLAUDE.md`. It creates `CLAUDE.md` when there is neither, and never creates `AGENTS.md`.
 11. `pw-init` offers to move a guide that is already in a `CLAUDE.md` to `AGENTS.md`, and to remove a second copy.
 12. When Claude Code would skip `AGENTS.md`, `pw-init` offers to add an `@AGENTS.md` import line (`@../AGENTS.md` in `.claude/CLAUDE.md`).
-13. `pw-init` update mode moves a project to the new skill names and config version `1.7.0`. It shows the changes first and changes nothing if the user declines. It lists old names elsewhere, such as in permission rules, for the user to change.
+13. `pw-init` update mode moves a project to the new skill names and config version `1.7.0`. It replaces its guide with the current text and keeps the lines the user added to it. Where a new name would contradict a line about a removed skill, it proposes a correction or removal and the user decides. It shows the changes first and changes nothing if the user declines. It lists old names elsewhere, such as in permission rules, for the user to change, and says when `PRD-MANIFEST.md` is no longer read.
 
 ### Known differences
 
