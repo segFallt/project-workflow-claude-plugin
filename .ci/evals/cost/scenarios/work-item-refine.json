@@ -1,9 +1,9 @@
 {
   "id": "work-item-refine",
-  "description": "work-item refinement mode on the issue created by work-item-create",
+  "description": "pw-work-item refinement mode on the issue created by work-item-create",
   "writes": true,
   "cwd": "sandbox",
-  "prompt": "/project-workflows:work-item #{{CREATED_ISSUE_IID}}",
+  "prompt": "/project-workflows:pw-work-item #{{CREATED_ISSUE_IID}}",
   "followUps": [
     {
       "match": "[\\s\\S]*",

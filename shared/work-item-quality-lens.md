@@ -30,5 +30,5 @@ Refine mode has **no per-item approval gate**: objective findings are resolved s
 
 The resulting body must be a **clean, self-contained** representation of **implementation requirements + Gherkin acceptance criteria** — no dangling questions, no dependence on external spec files (requirements are inlined per `shared/requirements-context.md`).
 
-- **Acceptance-criteria form** — write AC as Gherkin per `skills/documentation/templates/gherkin-guide.md`: declarative, **one behaviour per scenario**, not UI-coupled. **Process gates** (lint, tests, docs) go in **Definition of Done**, never in Given/When/Then.
+- **Acceptance-criteria form** — write AC as Gherkin per `skills/pw-documentation/templates/gherkin-guide.md`: declarative, **one behaviour per scenario**, not UI-coupled. **Process gates** (lint, tests, docs) go in **Definition of Done**, never in Given/When/Then.
 - **Body templates** — use the concrete Bug / Feature / Task templates in `shared/work-item-templates.md`. Refine mode also posts the summary comment defined there.

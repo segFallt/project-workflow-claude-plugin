@@ -1,9 +1,9 @@
 {
   "id": "development-review-round",
-  "description": "resume the development skill on a sandbox issue whose MR has review feedback; one Phase 6 round (feedback report, review-feedback sub-agent, push, reply/resolve) until it returns to watching for review (text, or mid-turn when a cr-activity poll-script wait starts after a reply/resolve)",
+  "description": "resume the pw-development skill on a sandbox issue whose MR has review feedback; one Phase 6 round (feedback report, review-feedback sub-agent, push, reply/resolve) until it returns to watching for review (text, or mid-turn when a cr-activity poll-script wait starts after a reply/resolve)",
   "writes": true,
   "cwd": "sandbox",
-  "prompt": "/project-workflows:development #{{SEED_ISSUE_IID}}",
+  "prompt": "/project-workflows:pw-development #{{SEED_ISSUE_IID}}",
   "followUps": [
     {
       "match": "(?i)resume|restart|existing state",

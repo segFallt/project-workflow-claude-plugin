@@ -10,7 +10,7 @@
 #      ${CLAUDE_PLUGIN_ROOT}/scripts/*.py) and scripts/*.py pointers in
 #      shared/*.md resolve to existing, non-empty files. {plugin_root}/ paths in
 #      sub-agent prompts resolve too (a trailing / names a folder).
-#   5. skills/init/templates/STANDARDS.md has its required heading and columns.
+#   5. skills/pw-init/templates/STANDARDS.md has its required heading and columns.
 #   6. Each host-API skill (gitlab/github/gitea) has the section and operation
 #      anchors shared/api-dispatch.md extracts.
 #   7. Bundled Python scripts compile and their unit tests pass (needs python3).
@@ -180,21 +180,21 @@ done
 # ── 5. STANDARDS.md template carries its required headings/columns ───────────
 #
 # .ci/smoke-test.sh's directory globs (checks 1-4) do not reach
-# skills/init/templates/*, so a renamed or malformed STANDARDS.md template would
-# otherwise slip through CI. This check guards the template init reads as its
+# skills/pw-init/templates/*, so a renamed or malformed STANDARDS.md template would
+# otherwise slip through CI. This check guards the template pw-init reads as its
 # single source: the `## Universal Principles` heading and the normalized
 # `Category | What to check | Severity` column header must both be present.
 
-standards_tmpl="$REPO_ROOT/skills/init/templates/STANDARDS.md"
+standards_tmpl="$REPO_ROOT/skills/pw-init/templates/STANDARDS.md"
 
 if [ ! -f "$standards_tmpl" ]; then
-  fail "skills/init/templates/STANDARDS.md does not exist"
+  fail "skills/pw-init/templates/STANDARDS.md does not exist"
 elif ! grep -q '^## Universal Principles' "$standards_tmpl"; then
-  fail "skills/init/templates/STANDARDS.md missing '## Universal Principles' heading"
+  fail "skills/pw-init/templates/STANDARDS.md missing '## Universal Principles' heading"
 elif ! grep -q '^| Category | What to check | Severity |' "$standards_tmpl"; then
-  fail "skills/init/templates/STANDARDS.md missing 'Category | What to check | Severity' column header"
+  fail "skills/pw-init/templates/STANDARDS.md missing 'Category | What to check | Severity' column header"
 else
-  pass "skills/init/templates/STANDARDS.md has required headings and columns"
+  pass "skills/pw-init/templates/STANDARDS.md has required headings and columns"
 fi
 
 # ── 6. Host-API skills carry the anchors shared/api-dispatch.md extracts ─────
@@ -213,8 +213,8 @@ SEARCH_BRANCHES POST_ISSUE_COMMENT REPLY_TO_CR_THREAD GET_CR_DISCUSSIONS
 SEARCH_ISSUES UPDATE_ISSUE LIST_ISSUES LIST_ISSUE_COMMENTS'
 
 for host in gitlab github gitea; do
-  api_md="$REPO_ROOT/skills/$host-api/SKILL.md"
-  rel="skills/$host-api/SKILL.md"
+  api_md="$REPO_ROOT/skills/pw-$host-api/SKILL.md"
+  rel="skills/pw-$host-api/SKILL.md"
 
   if [ ! -f "$api_md" ]; then
     fail "$rel does not exist (required by shared/api-dispatch.md)"

@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Single owner of document sizing and authoring for the documentation framework. Dispatched as a sub-agent by the `documentation` and `development` skills. It reads the escalation matrix in `shared/documentation-taxonomy.md`, decides which documents a change needs, drafts them from the `skills/documentation/templates/` templates, writes the PRD's Gherkin acceptance criteria, and reports where to register each document.
+Single owner of document sizing and authoring for the documentation framework. Dispatched as a sub-agent by the `pw-documentation` and `pw-development` skills. It reads the escalation matrix in `shared/documentation-taxonomy.md`, decides which documents a change needs, drafts them from the `skills/pw-documentation/templates/` templates, writes the PRD's Gherkin acceptance criteria, and reports where to register each document.
 
 The sizing and authoring logic lives **only** here — coordinators dispatch this sub-agent rather than restating the taxonomy or escalation rules.
 
@@ -29,8 +29,8 @@ You author right-sized documentation for the project described in `.claude/proje
 ## Instructions
 
 1. Read `{plugin_root}/shared/documentation-taxonomy.md`. Use its escalation matrix to decide which documents this change needs, given the change's significance and the project's profile (the profile is the ceiling; the matrix is the floor).
-2. For each required document, draft it from its `{plugin_root}/skills/documentation/templates/` template ({BRD,PRD,SDD,TSD}.md). Fill every `<!-- REPLACE THIS -->` marker with content grounded in the change and codebase context — never leave a marker unfilled and never invent facts not supported by the context.
-3. Write the PRD's behavioural acceptance criteria as Gherkin per `{plugin_root}/skills/documentation/templates/gherkin-guide.md`. Keep every `.feature` block valid; if a Gherkin parser/linter is available (e.g. `@cucumber/gherkin`), validate before returning. Process/DoD gates go in the PRD's Definition of Done, not in Given/When/Then.
+2. For each required document, draft it from its `{plugin_root}/skills/pw-documentation/templates/` template ({BRD,PRD,SDD,TSD}.md). Fill every `<!-- REPLACE THIS -->` marker with content grounded in the change and codebase context — never leave a marker unfilled and never invent facts not supported by the context.
+3. Write the PRD's behavioural acceptance criteria as Gherkin per `{plugin_root}/skills/pw-documentation/templates/gherkin-guide.md`. Keep every `.feature` block valid; if a Gherkin parser/linter is available (e.g. `@cucumber/gherkin`), validate before returning. Process/DoD gates go in the PRD's Definition of Done, not in Given/When/Then.
 4. Do NOT restate the escalation matrix in your output — reference it. Do NOT author documents the matrix does not call for.
 
 If a file under `{plugin_root}` is missing, stop and report the path you tried.

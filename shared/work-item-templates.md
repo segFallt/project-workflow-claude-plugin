@@ -1,6 +1,6 @@
 # Work-Item Templates
 
-Concrete body templates for composed/rewritten work items, plus the refine-mode summary comment. Referenced by `shared/work-item-quality-lens.md` (output shaping). All acceptance criteria follow `skills/documentation/templates/gherkin-guide.md`; `STANDARDS.md` references degrade gracefully when the file is absent.
+Concrete body templates for composed/rewritten work items, plus the refine-mode summary comment. Referenced by `shared/work-item-quality-lens.md` (output shaping). All acceptance criteria follow `skills/pw-documentation/templates/gherkin-guide.md`; `STANDARDS.md` references degrade gracefully when the file is absent.
 
 ## Issue-Body Templates
 
@@ -44,7 +44,7 @@ Concrete body templates for composed/rewritten work items, plus the refine-mode 
 
 ## Acceptance Criteria
 
-Behavioural criteria as Gherkin scenarios — declarative, one behaviour each, not UI-coupled (see `skills/documentation/templates/gherkin-guide.md`):
+Behavioural criteria as Gherkin scenarios — declarative, one behaviour each, not UI-coupled (see `skills/pw-documentation/templates/gherkin-guide.md`):
 
 ```gherkin
 Feature: {the capability affected by the bug}
@@ -85,7 +85,7 @@ Feature: {the capability affected by the bug}
 
 ## Acceptance Criteria
 
-Behavioural criteria as Gherkin scenarios — declarative, one behaviour each, not UI-coupled (see `skills/documentation/templates/gherkin-guide.md`):
+Behavioural criteria as Gherkin scenarios — declarative, one behaviour each, not UI-coupled (see `skills/pw-documentation/templates/gherkin-guide.md`):
 
 ```gherkin
 Feature: {the capability this feature provides}
@@ -137,7 +137,7 @@ Feature: {the capability this feature provides}
 
 ## Acceptance Criteria
 
-Behavioural criteria as Gherkin scenarios — declarative, one behaviour each, not UI-coupled (see `skills/documentation/templates/gherkin-guide.md`). Omit this block for a task with no behavioural change; the Definition of Done then carries verification.
+Behavioural criteria as Gherkin scenarios — declarative, one behaviour each, not UI-coupled (see `skills/pw-documentation/templates/gherkin-guide.md`). Omit this block for a task with no behavioural change; the Definition of Done then carries verification.
 
 ```gherkin
 Feature: {the capability this task affects}

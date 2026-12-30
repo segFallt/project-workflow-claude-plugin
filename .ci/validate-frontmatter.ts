@@ -10,7 +10,7 @@
 
 import { parse as parseYaml } from "yaml";
 import { readdir, readFile } from "fs/promises";
-import { basename, join, relative, resolve } from "path";
+import { basename, dirname, join, relative, resolve } from "path";
 
 // Characters that require quoting in YAML values when unquoted:
 // {} [] flow indicators, * anchor/alias, & anchor, # comment,
@@ -99,12 +99,19 @@ interface ValidationIssue {
 }
 
 function validateSkill(
-  frontmatter: Record<string, unknown>
+  frontmatter: Record<string, unknown>,
+  folder: string
 ): ValidationIssue[] {
   const issues: ValidationIssue[] = [];
 
   if (!frontmatter["name"] || typeof frontmatter["name"] !== "string") {
     issues.push({ level: "error", message: 'Missing required "name" field' });
+  } else if (frontmatter["name"] !== folder) {
+    // Some agent tools identify a skill by its folder name, others by `name`.
+    issues.push({
+      level: "error",
+      message: `"name" is "${frontmatter["name"]}" but the skill folder is "${folder}"; they must match`,
+    });
   }
 
   if (!frontmatter["description"] && !frontmatter["when_to_use"]) {
@@ -195,7 +202,7 @@ async function main() {
     }
 
     if (!result.error) {
-      issues.push(...validateSkill(result.frontmatter));
+      issues.push(...validateSkill(result.frontmatter, basename(dirname(filePath))));
     }
 
     if (issues.length > 0) {

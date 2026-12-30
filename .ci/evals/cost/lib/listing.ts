@@ -8,7 +8,7 @@ import { parse as parseYaml } from "yaml";
 import { cp, readdir, readFile, stat, writeFile } from "fs/promises";
 import { join, relative, sep } from "path";
 
-export const VARIANT_B_DISABLED = ["gitlab-api", "github-api", "gitea-api"];
+export const VARIANT_B_DISABLED = ["pw-gitlab-api", "pw-github-api", "pw-gitea-api"];
 
 const EXCLUDED = [".git", join(".ci", "node_modules"), join(".ci", "evals", "cost", "out")];
 const FRONTMATTER = /^---[ \t]*\r?\n([\s\S]*?)\r?\n---[ \t]*(\r?\n|$)/;

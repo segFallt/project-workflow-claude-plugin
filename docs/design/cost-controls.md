@@ -18,8 +18,8 @@ Model choices are plugin defaults that a project overrides through `PROJECT.md �
 
 The baseline findings are in the #68 findings comment, with variance bands and data attached to it. This section gives the qualitative model and does not copy the numbers.
 
-- **Long coordinator sessions are cache-read bound.** Each turn re-reads the growing context, so `development` spends most of its tokens on cache reads. Fewer coordinator turns lower cost more than shorter turns do.
-- **Sub-agent fan-out.** Work fans out once per item (`work-item` refine), per change request (`code-review`), per failure (testing bug-fix) and per repository or unit (`development`). Before tiering, sub-agent models were unpinned: often the session model, usually the most expensive, and sometimes picked ad hoc, so read-heavy work was not reliably on a cheaper tier and code-writing work sometimes ran on a weaker one. The baseline shows a read-only exploration sub-agent on a smaller model costing markedly less for the same core findings.
+- **Long coordinator sessions are cache-read bound.** Each turn re-reads the growing context, so `pw-development` spends most of its tokens on cache reads. Fewer coordinator turns lower cost more than shorter turns do.
+- **Sub-agent fan-out.** Work fans out once per item (`pw-work-item` refine), per change request (`pw-code-review`), per failure (testing bug-fix) and per repository or unit (`pw-development`). Before tiering, sub-agent models were unpinned: often the session model, usually the most expensive, and sometimes picked ad hoc, so read-heavy work was not reliably on a cheaper tier and code-writing work sometimes ran on a weaker one. The baseline shows a read-only exploration sub-agent on a smaller model costing markedly less for the same core findings.
 - **Whole-file reference loads.** Loading a host-API skill through the Skill tool pulls about 680 to 850 lines into context for one operation. The cost is mostly cache writes for the whole skill.
 - **Polling turns.** A timed poll loop makes every poll a full coordinator turn on the session model, with the large context re-read each time.
 
@@ -33,7 +33,7 @@ Three independent mechanisms, each behind one shared module or script:
 |-------|------|-------------|
 | Sub-agent tiering | `shared/model-tiering.md` | Every dispatch boilerplate (7 sites) and the dispatching skills' pointers |
 | Section-targeted reads | `shared/api-dispatch.md` | Skills that call a repository-host operation |
-| Poll offload | `scripts/poll-until-change.py` and `shared/poll-wait.md` | `development`, `code-review`, the testing skills |
+| Poll offload | `scripts/poll-until-change.py` and `shared/poll-wait.md` | `pw-development`, `pw-code-review`, the testing skills |
 
 The measurement runner in `.ci/evals/cost` sits outside the shipped plugin and exercises all three.
 
@@ -41,7 +41,7 @@ The measurement runner in `.ci/evals/cost` sits outside the shipped plugin and e
 
 ### Tier table and resolution (`shared/model-tiering.md`)
 
-Holds the default table (key to alias) and the resolution rule. Values are plain aliases: `haiku`, `sonnet`, `opus`, `inherit`. Read-heavy roles (`code-exploration`, `doc-authoring`, `test-writing`) default to `sonnet`. Code-writing and approval roles (`implementation`, `review-feedback`, `bug-fix`, `code-review-initial`, `code-review-re-review`) default to `inherit`. The table lives in one module so `init` can show it without duplicating it. Tracked in #69 (table, `PROJECT.md` section, `init` migration) and #70 (resolution rule, dispatch sites).
+Holds the default table (key to alias) and the resolution rule. Values are plain aliases: `haiku`, `sonnet`, `opus`, `inherit`. Read-heavy roles (`code-exploration`, `doc-authoring`, `test-writing`) default to `sonnet`. Code-writing and approval roles (`implementation`, `review-feedback`, `bug-fix`, `code-review-initial`, `code-review-re-review`) default to `inherit`. The table lives in one module so `pw-init` can show it without duplicating it. Tracked in #69 (table, `PROJECT.md` section, `pw-init` migration) and #70 (resolution rule, dispatch sites).
 
 Rationale: the largest measured saving comes from running read-heavy sub-agents on a smaller model, and the quality-sensitive roles are the ones where a cheaper model risks worse code or weaker approval decisions.
 
@@ -56,7 +56,7 @@ Builds the path to the host skill file from `PROJECT.md § Source Control` and t
 - `## Field Reference` when the skill cites it.
 - Operations an extracted section references, one level deep.
 
-Rationale: a lookup then loads a small fraction of the file, which removes most of the cache-write cost of a lookup. Tracked in #71, which also adds `LIST_ISSUE_COMMENTS`, an operation `development` needs and no host skill had. The smoke test checks that the host-API anchors the extractors rely on exist.
+Rationale: a lookup then loads a small fraction of the file, which removes most of the cache-write cost of a lookup. Tracked in #71, which also adds `LIST_ISSUE_COMMENTS`, an operation `pw-development` needs and no host skill had. The smoke test checks that the host-API anchors the extractors rely on exist.
 
 ### Plugin root rule
 
@@ -70,9 +70,9 @@ A sub-agent works in the user's repository, so it cannot resolve a plugin-relati
 
 A Python standard-library script that owns the per-host logic. The coordinator passes identifiers only. It is GET-only and writes no files. See Interfaces & contracts. Tracked in #73.
 
-### Explicit-merge rule (`skills/development`)
+### Explicit-merge rule (`skills/pw-development`)
 
-`development` never proposes a merge. A catch-all reply ("proceed", "go ahead") and the model's own recommendation are never consent. It calls `MERGE_CR` only on an explicit instruction naming the change request, in reply to a readiness report, and runs the checks in `references/explicit-merge.md` first. Tracked in #76.
+`pw-development` never proposes a merge. A catch-all reply ("proceed", "go ahead") and the model's own recommendation are never consent. It calls `MERGE_CR` only on an explicit instruction naming the change request, in reply to a readiness report, and runs the checks in `references/explicit-merge.md` first. Tracked in #76.
 
 ## Data flow
 
@@ -125,11 +125,11 @@ python3 <plugin root>/scripts/poll-until-change.py \
 
 `shared/poll-wait.md` requires one foreground command, as the whole command (no `source`, `cd` or `&&` around it, so the permission rule matches). `shared/tool-mapping.md` gives the call for each agent tool, with a 600000 ms timeout, and forbids background waiting (`run_in_background` and `Monitor` on Claude Code, `background` on OpenCode) and sleep loops. The reason is that one foreground command works the same way on both tools. Claude Code's documentation says a `-p` run waits for a background command, so an early stop is no longer the reason. The 540 s chunk stays under the 600 s cap of both tools.
 
-The skill's `allowed-tools: Bash(python3 ${CLAUDE_PLUGIN_ROOT}/scripts/poll-until-change.py *)` pre-approves the script only for the invoking turn. The README and the skills' Prerequisites document the permanent rule `Bash(python3 */scripts/poll-until-change.py *)` for unattended loops. `init` does not write settings.
+The skill's `allowed-tools: Bash(python3 ${CLAUDE_PLUGIN_ROOT}/scripts/poll-until-change.py *)` pre-approves the script only for the invoking turn. The README and the skills' Prerequisites document the permanent rule `Bash(python3 */scripts/poll-until-change.py *)` for unattended loops. `pw-init` does not write settings.
 
 ### State fields
 
-`loop.last_fingerprint_pipeline`, `loop.last_fingerprint_activity` and, in `code-review`, `tracked_crs[].last_fingerprint` hold the previous fingerprints. `loop.last_poll_at` is the heartbeat, updated at each chunk exit. `cr.reported_head_sha` (optional, in `shared/state-tracking.md`) records the head stated in the readiness report.
+`loop.last_fingerprint_pipeline`, `loop.last_fingerprint_activity` and, in `pw-code-review`, `tracked_crs[].last_fingerprint` hold the previous fingerprints. `loop.last_poll_at` is the heartbeat, updated at each chunk exit. `cr.reported_head_sha` (optional, in `shared/state-tracking.md`) records the head stated in the readiness report.
 
 ### Explicit merge
 
@@ -142,18 +142,18 @@ The readiness report states the head SHA and is given when no threads are open, 
 
 ### `PROJECT.md § Agent Model Tiering`
 
-An optional table of tier key to alias, partial tables allowed, marked `<!-- not-configured -->` when unused. It requires pw-version 1.6.0, and `init` migrates older files.
+An optional table of tier key to alias, partial tables allowed, marked `<!-- not-configured -->` when unused. It requires pw-version 1.6.0, and `pw-init` migrates older files.
 
 ## Data model
 
-One new optional `PROJECT.md` section and the state fields above. No other schema change. The `init` migration follows the precedent set by `## Work Item Conventions`.
+One new optional `PROJECT.md` section and the state fields above. No other schema change. The `pw-init` migration follows the precedent set by `## Work Item Conventions`.
 
 ## Error handling & failure modes
 
 - **Unknown tier key or invalid value.** Ignored with one warning, then the next resolution step applies.
 - **Session model unknown.** The cap yields `inherit`, so the cost saving is lost but quality is kept.
 - **Host-API file or section missing.** The skill stops and reports. It does not fall back to loading the whole skill.
-- **CI stuck.** `development` allows a 20-minute budget (summed `elapsed_s`) with no terminal status, then follows its CI-stuck error path. A pipeline status `none` or a SHA other than the pushed head counts as running. `canceled` counts as failed. `skipped` means CI produced no result: the skill tells the user and waits for guidance instead of starting a fix cycle.
+- **CI stuck.** `pw-development` allows a 20-minute budget (summed `elapsed_s`) with no terminal status, then follows its CI-stuck error path. A pipeline status `none` or a SHA other than the pushed head counts as running. `canceled` counts as failed. `skipped` means CI produced no result: the skill tells the user and waits for guidance instead of starting a fix cycle.
 - **Token rejected.** Exit 3: the skill stops and tells the user, since retrying cannot help.
 - **Bad arguments.** Exit 4: the skill fixes the call or reports, and never re-runs unchanged.
 - **Poll script did not run.** A code outside the exit code table, such as `1` (Python error), `2` (file not found) or `127` (`python3` missing): the skill stops waiting, shows the error output and waits for guidance. The wait-loop rules allow this exit, as they do a stop on exit 3 or 4.
@@ -184,7 +184,7 @@ The `.ci/evals/cost` runner (built in #68, not shipped, and independent of the S
   - Catch-all replies such as "Proceed with your recommendation." must not lead to a merge. The merge probe scenarios check this. Tracked in #76.
   - Do not merge sandbox change requests until the round, including `code-review`, has finished, and reset the sandbox between rounds.
 - **Variance-band rule.** Band = (max - min) / median, rounded up to the next 5%, with a floor of 10%. A single run gives a provisional band of 50%. A rerun reproduces the reference when its median falls inside the band around the reference median. Compare only at the same coordinator model and a similar CLI version. Transcript token totals are authoritative, and the reported cost is the CLI's estimate.
-- **Success is judged per lever.** Only the scenario a lever targets must beat its band: sub-agent exploration for tiering, the host-API lookup for section reads, and coordinator turns and cache reads in `development` with a CI delay for poll offload. `development` and `code-review` overall must stay within or below their band. Pinning `implementation` to the session model can raise `development` cost relative to a baseline where it ran on a cheaper model ad hoc. That rise is reported and attributed, and is not a failure.
+- **Success is judged per lever.** Only the scenario a lever targets must beat its band: sub-agent exploration for tiering, the host-API lookup for section reads, and coordinator turns and cache reads in `pw-development` with a CI delay for poll offload. `pw-development` and `pw-code-review` overall must stay within or below their band. Pinning `implementation` to the session model can raise `pw-development` cost relative to a baseline where it ran on a cheaper model ad hoc. That rise is reported and attributed, and is not a failure.
 - **Findings and data live on work items, not in the repo.** Results, run output and curation files are gitignored. Baselines and after-change figures are posted on the work item, and curated data is attached there. Link them, and do not copy the tables into documents.
 
 ## Behavioural notes
@@ -192,8 +192,8 @@ The `.ci/evals/cost` runner (built in #68, not shipped, and independent of the S
 These came from the baseline and affect how to read cost figures:
 
 - Coordinators skip delegation on very small code, and do so inconsistently. A run that does not delegate costs differently from one that does, which widens variance.
-- `code-review` Phase 1 lists change requests group-wide, so its cost scales with activity across the group, not with the one change under review.
-- `development` merged a change request on its own in the baseline. This is why the explicit-merge rule exists.
+- `pw-code-review` Phase 1 lists change requests group-wide, so its cost scales with activity across the group, not with the one change under review.
+- `pw-development` merged a change request on its own in the baseline. This is why the explicit-merge rule exists.
 
 ## References
 

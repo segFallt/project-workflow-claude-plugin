@@ -3,7 +3,7 @@
 Canonical, project-agnostic reference for the documentation framework. This file defines the taxonomy, the profile levels, and the escalation matrix **once**; the rest of the framework reads them here rather than restating them:
 
 - the shared `shared/sub-agents/doc-authoring.md` sub-agent reads the escalation matrix to decide which documents a change needs,
-- `init` stores a project's chosen profile under `PROJECT.md § Design Documentation`,
+- `pw-init` stores a project's chosen profile under `PROJECT.md § Design Documentation`,
 - the author-facing decision guide restates the matrix for humans.
 
 No logic lives here — this is definition and data.

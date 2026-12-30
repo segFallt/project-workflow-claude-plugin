@@ -1,6 +1,6 @@
 ## State Tracking
 
-This directive documents the shared state persistence pattern used by the `development` and `code-review` skills to survive context compaction mid-loop.
+This directive documents the shared state persistence pattern used by the `pw-development` and `pw-code-review` skills to survive context compaction mid-loop.
 
 ---
 
@@ -23,10 +23,10 @@ State files live in the **primary repo's main checkout**, never inside a worktre
   development/
     {branch-slug}.json     — one file per in-flight branch
   code-review/
-    tracking.json          — single file for the code-review tracking list
+    tracking.json          — single file for the pw-code-review tracking list
 ```
 
-State files are gitignored (see `init` skill — Step 9 adds `.state-tracking/` to `.gitignore` and creates the directory).
+State files are gitignored (see `pw-init` skill — Step 9 adds `.state-tracking/` to `.gitignore` and creates the directory).
 
 ---
 
@@ -147,7 +147,7 @@ printf '%s' "$JSON_PAYLOAD" > "$TMP"
 mv -f "$TMP" "$STATE_FILE"
 ```
 
-For `code-review`, the equivalent paths are:
+For `pw-code-review`, the equivalent paths are:
 ```bash
 STATE_DIR="<PRIMARY_REPO_LOCAL_PATH>/.state-tracking/code-review"
 STATE_FILE="$STATE_DIR/tracking.json"
@@ -206,4 +206,4 @@ If the state file cannot be parsed (malformed JSON):
 
 ### Concurrency Note
 
-Concurrent `code-review` sessions against the same `tracking.json` are explicitly out of scope. The single-file design is safe for single-process usage only.
+Concurrent `pw-code-review` sessions against the same `tracking.json` are explicitly out of scope. The single-file design is safe for single-process usage only.

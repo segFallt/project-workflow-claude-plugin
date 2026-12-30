@@ -8,7 +8,7 @@ Instruction module for a coordinator skill. **Purpose:** ground a work item in t
 |-------|--------|
 | Change description | The prose request (create) or the current work-item body(ies) (refine) |
 | Code-exploration output | The sub-agent dispatched per `shared/sub-agents/code-exploration.md` (verifies the item against actual code) |
-| Documentation registry | `PROJECT.md § Design Documentation` — the index of BRD/PRD/SDD/TSD the `documentation` skill registers |
+| Documentation registry | `PROJECT.md § Design Documentation` — the index of BRD/PRD/SDD/TSD the `pw-documentation` skill registers |
 
 ## Process
 
@@ -25,7 +25,7 @@ Run **both** directions explicitly:
 - **Direction 2 — the requirements vs. the item.** Detect a required PRD/architecture update that is **missing from the item's acceptance criteria** (a behaviour change that ought to update a governing doc, with no AC covering that doc work):
   1. **Check existing coverage first** — is the doc update already covered by this item's AC, or by a linked work item?
   2. If **uncovered**, **add the AC by default** (an inline acceptance criterion for the doc update).
-  3. **Escalate the choice** "inline AC vs. separate linked work item" **only when the doc work is substantial** — enough to warrant its own item. A separate item is created via `work-item` **create** mode and linked back.
+  3. **Escalate the choice** "inline AC vs. separate linked work item" **only when the doc work is substantial** — enough to warrant its own item. A separate item is created via `pw-work-item` **create** mode and linked back.
 
 ## Outputs
 
