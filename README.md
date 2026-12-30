@@ -149,7 +149,7 @@ The tiers, `PROJECT.md § Agent Model Tiering` and the variables above do not ap
 
 1. Clone the repository at a release tag (`v2.0.0` or later):
    ```bash
-   git clone --branch v2.0.0 https://github.com/segFallt/project-workflow-claude-plugin.git ~/project-workflow-claude-plugin
+   git clone --branch v2.0.1 https://github.com/segFallt/project-workflow-claude-plugin.git ~/project-workflow-claude-plugin
    ```
 
 2. Add the clone's `skills` folder to `opencode.json` (`~/.config/opencode/opencode.json` applies to every project):
