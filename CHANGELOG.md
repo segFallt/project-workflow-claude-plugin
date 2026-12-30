@@ -7,7 +7,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [2.0.0] - 2026-12-30
 
-This release renames every skill and adds support for OpenCode V2. To install it on OpenCode, follow [the README's OpenCode V2 section](https://gitlab.n3.pingleberry.com/code-agent-workspace/project-workflow-claude-plugin/-/blob/v2.0.0/README.md#opencode-v2).
+This release renames every skill and adds support for OpenCode V2. To install it on OpenCode, follow [the README's OpenCode V2 section](https://github.com/segFallt/project-workflow-claude-plugin/blob/main/README.md#opencode-v2).
 
 ### Upgrading from 1.9.0
 
@@ -86,8 +86,8 @@ This release renames every skill and adds support for OpenCode V2. To install it
 
 ### Known issues
 
-- On OpenCode V2, `pw-development` can stop before the merge request is merged, so it does not clean up. After the merge, run `pw-development` on the same issue again and choose to resume: it then removes the worktree and state file ([#95](https://gitlab.n3.pingleberry.com/code-agent-workspace/project-workflow-claude-plugin/-/work_items/95)).
-- On both tools, `pw-development` can start waiting for the merge without telling you that the merge request is ready ([#95](https://gitlab.n3.pingleberry.com/code-agent-workspace/project-workflow-claude-plugin/-/work_items/95)).
+- On OpenCode V2, `pw-development` can stop before the merge request is merged, so it does not clean up. After the merge, run `pw-development` on the same issue again and choose to resume: it then removes the worktree and state file (#95).
+- On both tools, `pw-development` can start waiting for the merge without telling you that the merge request is ready (#95).
 
 ## [1.9.0] - 2026-10-08
 
