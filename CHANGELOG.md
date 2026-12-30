@@ -5,6 +5,16 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.0.2] - 2026-12-30
+
+### Fixed
+
+- `pw-init` upgrades replace the plugin's guide in `CLAUDE.md` or `AGENTS.md` with the current text, keeping your own lines, instead of renaming inside it. It asks before changing a line about `issue-creation` or `testing-prd` that would become contradictory, and says when `PRD-MANIFEST.md` can be deleted (#98).
+
+### Known issues
+
+- On both tools, `pw-development` often does not show you that the merge request is ready, although it records that commit as reported. Before you tell it to merge, check on the merge request page that the head commit is the one you reviewed: the skill may otherwise merge a commit it never showed you (#97).
+
 ## [2.0.1] - 2026-12-30
 
 ### Changed
