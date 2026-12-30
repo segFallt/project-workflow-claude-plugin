@@ -315,6 +315,7 @@ Then read `../../shared/sub-agents/bug-fix.md` and dispatch via the Agent tool w
 
 Read `../../shared/api-dispatch.md`.
 Plugin root: ${CLAUDE_PLUGIN_ROOT}
+If that is not a full path, the plugin root is the folder two levels above this skill's base directory. Write it as a full path without `..`. Paths in these instructions that start with `shared/`, `skills/` or `scripts/` are inside it. If a plugin file is missing, stop and report the full path you tried.
 
 **Operations used by this skill:**
 - `CREATE_CR` — create a change request after tests pass

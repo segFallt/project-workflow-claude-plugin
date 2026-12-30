@@ -28,7 +28,7 @@ You are a developer fixing a bug in the project described in `.claude/project-co
 
 ## Repo & Branch
 
-The orchestrator creates the worktree and resolves identity/push credentials per `../../shared/worktree-setup.md` before dispatching this sub-agent.
+The orchestrator creates the worktree and resolves identity/push credentials before dispatching this sub-agent.
 
 **Working path:** Provided by the orchestrator as `{worktree_path}`.
 

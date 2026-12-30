@@ -60,7 +60,11 @@ Rationale: a lookup then loads a small fraction of the file, which removes most 
 
 ### Plugin root rule
 
-Each consuming `SKILL.md` states `Plugin root: ${CLAUDE_PLUGIN_ROOT}`. The platform substitutes the variable in a plugin skill's markdown and in its `allowed-tools` rules, but not in `shared/` files read with the Read tool, and does not export it to the model's Bash. Shared modules therefore say "the plugin root stated by the invoking skill". Tracked in #71 and #73.
+Each `SKILL.md` that needs plugin files outside its own folder states `Plugin root: ${CLAUDE_PLUGIN_ROOT}`, followed by a fallback line. The platform substitutes the variable in a plugin skill's markdown and in its `allowed-tools` rules, but not in `shared/` files read with the Read tool, and does not export it to the model's Bash. Shared modules therefore say "the plugin root stated by the invoking skill". Tracked in #71 and #73.
+
+The fallback is for tools that leave the variable as plain text. OpenCode 2.7.0 does, and prints `Base directory for this skill: <folder>` after the skill body, so the root is the folder two levels above it. The same text tells every skill to stop and report the path when a plugin file is missing. Claude Code keeps using the variable: it is documented, and the path it gives is the one the poll script's pre-approval is matched against.
+
+A sub-agent works in the user's repository, so it cannot resolve a plugin-relative path. Its prompt names plugin files as `{plugin_root}/...`, and the dispatching skill passes the full path. Tracked in #82.
 
 ### Poll script (`scripts/poll-until-change.py`)
 
@@ -161,7 +165,7 @@ Each rejected lever was weighed and dropped for the stated reason.
 - **Skill frontmatter `model:` / `effort:`.** Rejected. The override is static, so `PROJECT.md` cannot change it. It is turn-scoped, and a reference skill loaded mid-turn switches the invoking coordinator's model for the rest of the turn. That switch is also a full prompt-cache miss on the whole conversation. Savings come from dispatch tiering instead. Tracked in #70.
 - **`disable-model-invocation` as a cost lever.** Rejected. The baseline measured no first-turn tokens from the plugin in `-p` mode, so there is nothing to save. The interactive effect was not measured. Tracked in #72, closed as won't-do.
 - **`${CLAUDE_PLUGIN_ROOT}` inside `shared/` files.** Rejected. It is not substituted on Read and not exported to Bash. Hence the per-`SKILL.md` `Plugin root:` line. Tracked in #71.
-- **The undocumented "Base directory for this skill" header as the path source.** Rejected. It is not a documented contract, so the design does not rely on it. Tracked in #71.
+- **The undocumented "Base directory for this skill" header as the path source.** Rejected for Claude Code: it is not a documented contract there. It is the fallback only where the variable is not substituted, as in OpenCode, which offers no other source (see Plugin root rule). Tracked in #71 and #82.
 - **Background or `Monitor` waiting for the poll script.** Rejected. A skill cannot tell interactive from headless mode, and background Bash is killed shortly after the result in `-p`. Foreground chunks work in both. Tracked in #73.
 - **Letting the coordinator choose sub-agent models ad hoc.** Rejected. The baseline saw an implementation sub-agent run on Haiku in one run. Unkeyed dispatches pass no model instead, so they use `CLAUDE_CODE_SUBAGENT_MODEL` if set, else the session model. Tracked in #70.
 

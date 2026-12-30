@@ -18,6 +18,9 @@ You are a **coordinator** for authoring right-sized project documentation. You d
 
 Read `.claude/project-config/PROJECT.md` — in particular `§ Design Documentation` for the documentation **profile** (`lite` / `standard` / `full`, default `standard`) and the docs root, and `§ Repository Locations` for the target repo.
 
+Plugin root: ${CLAUDE_PLUGIN_ROOT}
+If that is not a full path, the plugin root is the folder two levels above this skill's base directory. Write it as a full path without `..`. Paths in these instructions that start with `shared/`, `skills/` or `scripts/` are inside it. If a plugin file is missing, stop and report the full path you tried.
+
 ## Workflow
 
 ### Phase 1: Intake
@@ -30,7 +33,7 @@ Read `../../shared/sub-agents/code-exploration.md` and dispatch it via the Agent
 
 ### Phase 3: Sizing & Authoring
 
-Read `../../shared/sub-agents/doc-authoring.md` and dispatch it via the Agent tool, passing the change description, the Phase 2 codebase context, the profile, and the docs root. It returns the sizing decision plus the drafted documents and their registration entries.
+Read `../../shared/sub-agents/doc-authoring.md` and dispatch it via the Agent tool, passing the change description, the Phase 2 codebase context, the profile, the docs root, and `{plugin_root}` (the plugin root stated under Environment Setup). It returns the sizing decision plus the drafted documents and their registration entries.
 
 When Phase 2 was skipped (pure BRD, no code surface), pass `n/a — no code surface` for the codebase-context placeholder so it is never left dangling.
 

@@ -119,6 +119,7 @@ Delegate code/config fixes, test writing, and linting to sub-agents; do Docker o
 
 Read `../../shared/api-dispatch.md`. Operations: `CREATE_CR`, `GET_CR`, `GET_CR_PIPELINES`, `GET_PIPELINE_JOBS`, `GET_JOB_LOG`.
 Plugin root: ${CLAUDE_PLUGIN_ROOT}
+If that is not a full path, the plugin root is the folder two levels above this skill's base directory. Write it as a full path without `..`. Paths in these instructions that start with `shared/`, `skills/` or `scripts/` are inside it. If a plugin file is missing, stop and report the full path you tried.
 
 ---
 
