@@ -159,7 +159,7 @@ One new optional `PROJECT.md` section and the state fields above. No other schem
 - **Unknown tier key or invalid value.** Ignored with one warning, then the next resolution step applies.
 - **Session model unknown.** The cap yields `inherit`, so the cost saving is lost but quality is kept.
 - **Host-API file or section missing.** The skill stops and reports. It does not fall back to loading the whole skill.
-- **CI stuck.** `pw-development` allows a 20-minute budget (summed `elapsed_s`) with no terminal status, then follows its CI-stuck error path. A pipeline status `none` or a SHA other than the pushed head counts as running. `canceled` counts as failed. `skipped` means CI produced no result: the skill tells the user and waits for guidance instead of starting a fix cycle.
+- **CI stuck.** `pw-development` allows a 20-minute budget (summed `elapsed_s`) with no terminal status, then follows its CI-stuck error path. A pipeline status `none` or a SHA other than the pushed head counts as running. `canceled` counts as failed. `skipped` means CI produced no result: the skill tells the user and waits for guidance instead of starting a fix cycle. The testing skills use the same budget for their CI wait, then report each missing or stuck pipeline and wait for guidance.
 - **Token rejected.** Exit 3: the skill stops and tells the user, since retrying cannot help.
 - **Bad arguments.** Exit 4: the skill fixes the call or reports, and never re-runs unchanged.
 - **Poll script did not run.** A code outside the exit code table, such as `1` (Python error), `2` (file not found) or `127` (`python3` missing): the skill stops waiting, shows the error output and waits for guidance. The wait-loop rules allow this exit, as they do a stop on exit 3 or 4.

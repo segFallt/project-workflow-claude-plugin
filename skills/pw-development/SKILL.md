@@ -267,7 +267,7 @@ This phase runs when the CR reaches a terminal state (merged, closed, or user st
    git -C <REPO_LOCAL_PATH> worktree remove \
      <WORKTREES_BASE>/{branch_name}/{repo_name}
    ```
-   Repeat for each repo. Clean up stale entries with `git worktree prune`.
+   Repeat for each repo. Clean up stale entries with `git worktree prune`. If git refuses to remove a worktree, do not force it: keep the worktree and the state file (skip step 2), and tell the user the path.
 
 2. **Delete the state file:**
    ```bash

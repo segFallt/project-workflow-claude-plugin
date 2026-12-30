@@ -22,7 +22,7 @@ For each FAIL:
 **Entry condition:** All CRs created in Phase 3.
 **Exit condition:** All CRs merged (user-approved) and new images deployed.
 
-1. **Monitor CI pipelines** — Wait per `../../shared/poll-wait.md` with `--watch pipeline` and one `--cr` per CR (`<PLUGIN_ROOT>` = the plugin root stated by the invoking skill); re-invoke from the printed fingerprint until every CR's pipeline is terminal. A poll result that `../../shared/poll-wait.md` says to stop on always ends the loop
+1. **Monitor CI pipelines** — Wait per `../../shared/poll-wait.md` with `--watch pipeline` and one `--cr` per CR (`<PLUGIN_ROOT>` = the plugin root stated by the invoking skill); re-invoke from the printed fingerprint until every CR's pipeline is terminal. Budget: 20 minutes (sum of `elapsed_s`), with `--max-wait` = min(540, seconds left); a pushed fix starts a fresh one. When it is spent, report each missing (`none`) or stuck pipeline to the user and wait for guidance. A poll result that `../../shared/poll-wait.md` says to stop on always ends the loop
 2. **Fix CI failures** — If a pipeline fails, fetch job logs, diagnose, push a fix commit
 3. **Notify user** — Report pipeline status and request merge approval
 4. **Wait for merge** — User merges approved CRs; confirm each CR's state via `GET_CR`
