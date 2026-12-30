@@ -124,7 +124,7 @@ cp .env.example .env      # fill in secrets
 {if prd_directory was provided:
 Root: `{prd_directory}`
 
-Read all Markdown files in this directory as PRD inputs. See `PRD-MANIFEST.md` (or the more general `SPEC-MANIFEST.md`) for extraction rules, test ID prefixes, and feature priorities. The `testing-spec` skill (or the legacy `testing-prd`) uses these to generate integration tests from your specs.
+Read all Markdown files in this directory as PRD inputs. See `SPEC-MANIFEST.md` for extraction rules, test ID prefixes, and feature priorities. The `testing-spec` skill uses these to generate integration tests from your specs.
 }
 {if prd_directory was 'none' or skipped: {not-configured stanza} }
 ```

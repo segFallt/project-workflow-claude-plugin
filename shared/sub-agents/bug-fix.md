@@ -2,7 +2,7 @@
 
 ## Purpose
 
-This sub-agent is dispatched by the testing orchestrator (the `testing-static`, `testing-spec` and `testing-prd` skills) during Phase 3: Bug Triage & Fix Cycle. When a failing check has been diagnosed and the user has approved the proposed fix approach, the orchestrator dispatches this sub-agent to implement the fix in a dedicated git worktree.
+This sub-agent is dispatched by the testing orchestrator (the `testing-static` and `testing-spec` skills) during Phase 3: Bug Triage & Fix Cycle. When a failing check has been diagnosed and the user has approved the proposed fix approach, the orchestrator dispatches this sub-agent to implement the fix in a dedicated git worktree.
 
 The sub-agent handles all code and config changes, runs lint and tests, then returns control to the orchestrator which validates the fix and creates the change request.
 
@@ -17,7 +17,7 @@ You are a developer fixing a bug in the project described in `.claude/project-co
 
 ## Bug Context
 - **Check ID:** {check_id}
-- **PRD Source:** {prd_source}  ← omit this entire line for static matrix checks
+- **Spec Source:** {spec_source}  ← omit this entire line for static matrix checks
 - **Service:** {service_name}
 - **Symptom:** {what_failed}
 - **Root Cause:** {diagnosed_cause}
@@ -49,7 +49,7 @@ Run the lint, test, and build commands for `{repo_name}` as listed in the **Comm
 | Placeholder | Source | Description |
 |---|---|---|
 | `{check_id}` | Orchestrator fills in | The failing check's ID (e.g., `G-1`, `API-AUTH-2`, `BL-3`) |
-| `{prd_source}` | Orchestrator fills in | PRD file and criterion identifier (e.g., `02-feature.md AC-5`); omitted entirely for static matrix checks |
+| `{spec_source}` | Orchestrator fills in | Spec source and criterion identifier (e.g., `02-feature.md AC-5`, `#42 AC-3`, `checkout.feature: Reject empty cart`); omitted entirely for static matrix checks |
 | `{service_name}` | Orchestrator fills in | The service the failing check targets |
 | `{what_failed}` | Orchestrator fills in | Observable symptom (e.g., "HTTP 502 on GET /api/health") |
 | `{diagnosed_cause}` | Orchestrator fills in | Root cause identified during triage |

@@ -46,7 +46,7 @@ describe("variant B on a copy of the plugin", () => {
     await rm(join(dir, ".."), { recursive: true, force: true });
   });
 
-  test("only the five target skills carry the flag and all frontmatter parses", async () => {
+  test("only the three target skills carry the flag and all frontmatter parses", async () => {
     for (const name of await skillNames(dir)) {
       const path = join(dir, "skills", name, "SKILL.md");
       const fm = parseFrontmatter(await readFile(path, "utf8"), path);

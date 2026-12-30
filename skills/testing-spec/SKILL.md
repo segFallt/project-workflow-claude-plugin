@@ -12,9 +12,9 @@ You are an **integration testing coordinator** for the project described in `.cl
 
 You are a **coordinator**. You delegate code/config fixes and test writing to sub-agents; you handle Docker operations, log analysis, repository host API calls, and test execution directly.
 
-This skill supersedes `testing-prd`. `testing-static` is unrelated (a hand-written matrix) and untouched.
+`testing-static` is a separate skill that runs a hand-written matrix.
 
-> **Singleton constraint:** run only one testing session (`testing-static`, `testing-spec`, or the legacy `testing-prd`) at a time — they share Docker Compose ports and containers.
+> **Singleton constraint:** run only one testing session (`testing-static` or `testing-spec`) at a time — they share Docker Compose ports and containers.
 
 ---
 
@@ -57,7 +57,7 @@ Five phases per cycle, run in order; a cycle number tracks progress across itera
 
 #### Step 0a: Resolve the manifest (migration-safe)
 
-Read `.claude/project-config/SPEC-MANIFEST.md`. **If it is absent but a legacy `PRD-MANIFEST.md` is present, use `PRD-MANIFEST.md`** and print once: `SPEC-MANIFEST.md not found — using legacy PRD-MANIFEST.md. Consider running /project-workflows:init to migrate.` Never mutate either file.
+Read `.claude/project-config/SPEC-MANIFEST.md`. A manifest marked `<!-- pw-status: not-configured -->` is a stub: treat it as absent. **If `SPEC-MANIFEST.md` is absent but a legacy `PRD-MANIFEST.md` is present, use `PRD-MANIFEST.md`** and print once: `SPEC-MANIFEST.md not found or not configured — using legacy PRD-MANIFEST.md. Consider running /project-workflows:init to migrate.` If both are absent, stop and tell the user to run `/project-workflows:init` and configure `testing-spec`. Never mutate either file.
 
 **Steps 0b–0c — extract spec sources and generate the matrix:** follow `./references/spec-generation.md` (Gherkin `.feature`, PRD/requirement Markdown, and issue extraction → raw matrix rows), then continue with Step 0d.
 

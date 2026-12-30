@@ -25,8 +25,6 @@ The following headings in `PROJECT.md` are read by other skills and **must appea
 
 `STANDARDS.md` must have `## Universal Principles` and one `## {repo_name}` section per repo.
 
-`PRD-MANIFEST.md` must have `## PRD Directory`, `## Extraction Rules`, `## Test ID Prefixes`, `## Feature Priorities`, `## Deduplication Rules`.
-
 `SPEC-MANIFEST.md` must have `## Spec Sources`, `## Extraction Rules`, `## Test ID Prefixes`, `## Feature Priorities`, `## Deduplication Rules`.
 
 > The documentation profile, docs root, and spec sources are `###` **subsections** under the existing `## Design Documentation` heading — they add no new `##` heading, so the required-headings list above is unchanged.

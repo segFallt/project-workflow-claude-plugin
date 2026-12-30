@@ -1,15 +1,15 @@
 <!-- pw-version: 1.6.0 -->
 # Standards
 
-> **Note:** This file is the **single source** the init skill reads at generation time to produce a project's `STANDARDS.md` (like `TEST-MATRIX.md`, `PRD-MANIFEST.md`, and `SPEC-MANIFEST.md`). It is no longer a reference-only copy — init fills/trims it and writes it out. Keep the required headings and column shape below intact; a smoke-test check guards them.
+> **Note:** This file is the **single source** the init skill reads at generation time to produce a project's `STANDARDS.md` (like `TEST-MATRIX.md` and `SPEC-MANIFEST.md`). It is no longer a reference-only copy — init fills/trims it and writes it out. Keep the required headings and column shape below intact; a smoke-test check guards them.
 
 Shared, severity-graded engineering standards. The **Universal Principles** apply to every repo; each `## {repo}` section adds standards specific to that repo. All three lifecycle skills consume this file as an **optional**, first-class input:
 
-- **`issue-creation`** — applies **every** row when designing/scoping work (design, implementation requirements, acceptance criteria). Ignores `Severity`.
+- **`work-item`** — applies **every** row when designing/scoping work (design, implementation requirements, acceptance criteria). Ignores `Severity`.
 - **`development`** — applies **every** row as implementation requirements and in its design document. Ignores `Severity`.
 - **`code-review`** — checks **every** row each review and reads the **`Severity`** column: for a rule-mapped finding, the row's `Severity` is the finding's **floor** — the reviewer may **escalate** a clearly worse instance but must **never silently downgrade** below it.
 
-> **`Severity` is consumed only by `code-review`, as a floor.** `issue-creation` and `development` apply every row regardless of severity. When this file is absent, all three skills degrade gracefully.
+> **`Severity` is consumed only by `code-review`, as a floor.** `work-item` and `development` apply every row regardless of severity. When this file is absent, all three skills degrade gracefully.
 
 ## Universal Principles
 

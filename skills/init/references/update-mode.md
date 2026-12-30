@@ -20,7 +20,7 @@ Example output format:
 | PROJECT.md | 1.6.0 | 10/16 sections configured | Unconfigured: Work Item Conventions, Agent Model Tiering, API Endpoints, DB Schema, Cross-Cutting, Git Tags |
 | STANDARDS.md | 1.6.0 | Scaffolded | Per-repo standards not yet filled in |
 | TEST-MATRIX.md | 1.6.0 | Partial | 3 REPLACE THIS markers remain |
-| PRD-MANIFEST.md | — | Not created | |
+| SPEC-MANIFEST.md | — | Not created | |
 | .env | — | Present | API_TOKEN_ENV_VAR set |
 ```
 
@@ -33,7 +33,7 @@ Ask the user what they want to do:
 > Options:
 > - **Add a new repository** — add a repo to PROJECT.md and all secondary config files
 > - **Fill in a PROJECT.md section** — re-interview a specific section
-> - **Configure a skill** — generate or reconfigure STANDARDS.md, TEST-MATRIX.md, SPEC-MANIFEST.md, or PRD-MANIFEST.md
+> - **Configure a skill** — generate or reconfigure STANDARDS.md, TEST-MATRIX.md, or SPEC-MANIFEST.md
 > - **Update repository details** — edit an existing repo's tech stack, commands, or paths
 > - **Refresh all** — re-interview everything (existing answers are shown as defaults)
 > - **Something else** — describe what you want to change
@@ -46,7 +46,7 @@ Handle each option:
 - Append a new `### {repo_name}` block under `## Tech Stacks Per Repo`.
 - If a `## Repository Dependency Order` section exists and is populated, ask where the new repo fits in the order and update the table.
 - If STANDARDS.md exists with `<!-- pw-version:`, append a new empty `## {repo_name}` section under `## Per-Repository Standards`.
-- If TEST-MATRIX.md exists with `<!-- pw-version:`, note to the user: "TEST-MATRIX.md was not automatically updated — if this repo has a service with health endpoints, add a `## Service Health Checks` block for it manually or run `/project-workflows:init` → 'Configure a skill' → testing-static/testing-prd."
+- If TEST-MATRIX.md exists with `<!-- pw-version:`, note to the user: "TEST-MATRIX.md was not automatically updated — if this repo has a service with health endpoints, add a `## Service Health Checks` block for it manually or run `/project-workflows:init` → 'Configure a skill' → testing-static/testing-spec."
 - Confirm what was updated.
 
 **Fill in a PROJECT.md section:**
@@ -55,7 +55,8 @@ Handle each option:
 - Edit the file to replace the `<!-- not-configured -->` stub with populated content.
 
 **Configure a skill:**
-- Ask which skill (code-review / testing-static / testing-spec / testing-prd).
+- Ask which skill (code-review / testing-static / testing-spec).
+- For `testing-spec`, if a configured `PRD-MANIFEST.md` exists and `SPEC-MANIFEST.md` is absent or a stub, offer the `PRD-MANIFEST.md` → `SPEC-MANIFEST.md` conversion below first.
 - Run the relevant interview sub-flow from Step 7.
 - If the config file already exists with `<!-- pw-status: not-configured -->`, overwrite it entirely with the newly generated content (do not attempt to merge with the stub).
 - If the config file already exists with populated content, make surgical edits to the affected sections.
@@ -80,9 +81,9 @@ Handle each option:
 
 The current config-structure version is `1.6.0`. If any file's `<!-- pw-version:` stamp reads `1.0.0`, `1.0.1`, `1.2.0`, `1.3.0`, `1.4.0`, or `1.5.0`, offer to migrate it (match version strings explicitly — e.g. `reads 1.3.0` — rather than by numeric comparison, to avoid ambiguity with strings like `1.10.0`):
 
-> "Some config files use an older structure (`{stamp}`). I can migrate them to the current structure (`1.6.0`) while preserving your content. Changes up to 1.3.0: `§ Infrastructure` → `§ Local Development` in TEST-MATRIX.md and `testing-2.md` → `testing-prd` in PRD-MANIFEST.md (from 1.0.0); and, for 1.3.0, `PROJECT.md § Design Documentation` gains `### Documentation Profile`, `### Docs Root`, and `### Spec Sources` subsections, plus a new `SPEC-MANIFEST.md` for `testing-spec`. For 1.4.0, `REVIEW-CRITERIA.md` is renamed to `STANDARDS.md` on the normalized `Category | What to check | Severity` schema (`## Universal` → `## Universal Principles`; per-repo sections gain a `Severity` column). For 1.5.0, `PROJECT.md` gains a new `## Work Item Conventions` section (after `## Domain Concepts`, with `### Hierarchy & Typing`, `### Lifecycle & Status`, and `### Comment & Body Conventions` subsections) consumed by the `work-item` skill. For 1.6.0, `PROJECT.md` gains an optional `## Agent Model Tiering` section (after `## Work Item Conventions`) that overrides the plugin's default sub-agent model tiers. Would you like to migrate now?"
+> "Some config files use an older structure (`{stamp}`). I can migrate them to the current structure (`1.6.0`) while preserving your content. Changes up to 1.3.0: `§ Infrastructure` → `§ Local Development` in TEST-MATRIX.md and `testing-2.md` → `testing-spec` in PRD-MANIFEST.md (from 1.0.0); and, for 1.3.0, `PROJECT.md § Design Documentation` gains `### Documentation Profile`, `### Docs Root`, and `### Spec Sources` subsections, plus a new `SPEC-MANIFEST.md` for `testing-spec`. For 1.4.0, `REVIEW-CRITERIA.md` is renamed to `STANDARDS.md` on the normalized `Category | What to check | Severity` schema (`## Universal` → `## Universal Principles`; per-repo sections gain a `Severity` column). For 1.5.0, `PROJECT.md` gains a new `## Work Item Conventions` section (after `## Domain Concepts`, with `### Hierarchy & Typing`, `### Lifecycle & Status`, and `### Comment & Body Conventions` subsections) consumed by the `work-item` skill. For 1.6.0, `PROJECT.md` gains an optional `## Agent Model Tiering` section (after `## Work Item Conventions`) that overrides the plugin's default sub-agent model tiers. Would you like to migrate now?"
 
-If yes: read the existing content, extract user-populated values by section, regenerate each file with the current structure, and update the version stamp to `1.6.0`. Apply every step after the file's stamp, in version order — a 1.4.0 or older `PROJECT.md` gets both heading inserts in one pass. The Design Documentation subsections (1.3.0) add no `##` heading, but two later steps do: 1.4.0→1.5.0 inserts `## Work Item Conventions` after `## Domain Concepts`, then 1.5.0→1.6.0 inserts `## Agent Model Tiering` after `## Work Item Conventions` (each as a `<!-- not-configured -->` stub, or offer its Step 6 interview), so the file matches the 16-heading required list. For the `REVIEW-CRITERIA.md` → `STANDARDS.md` rename specifics, see the dedicated migration block below.
+If yes: read the existing content, extract user-populated values by section, regenerate each file with the current structure, and update the version stamp to `1.6.0`. `PRD-MANIFEST.md` has no template, so edit it in place, changing only the version stamp and the skill name (to `testing-spec`). Apply every step after the file's stamp, in version order — a 1.4.0 or older `PROJECT.md` gets both heading inserts in one pass. The Design Documentation subsections (1.3.0) add no `##` heading, but two later steps do: 1.4.0→1.5.0 inserts `## Work Item Conventions` after `## Domain Concepts`, then 1.5.0→1.6.0 inserts `## Agent Model Tiering` after `## Work Item Conventions` (each as a `<!-- not-configured -->` stub, or offer its Step 6 interview), so the file matches the 16-heading required list. For the `REVIEW-CRITERIA.md` → `STANDARDS.md` rename specifics, see the dedicated migration block below.
 
 **Legacy `REVIEW-CRITERIA.md` → `STANDARDS.md` (1.4.0 rename):** if a `REVIEW-CRITERIA.md` is present, migrate it as part of the confirmed migration above — without this, `code-review` (which now reads `STANDARDS.md`) would find no standards file and fall back to its built-in framework, silently dropping the project's existing criteria:
 
@@ -91,10 +92,10 @@ If yes: read the existing content, extract user-populated values by section, reg
 - Fix the legacy `SOLID` "principals" typo and drop any inline `**critical**` / prose-encoded severity markers — those move into the `Severity` column.
 - Delete the old `REVIEW-CRITERIA.md` once `STANDARDS.md` is written.
 
-**Legacy `PRD-MANIFEST.md` → `SPEC-MANIFEST.md` (user-confirmed, never automatic):** if a `PRD-MANIFEST.md` is present and no `SPEC-MANIFEST.md` exists, prompt:
+**Legacy `PRD-MANIFEST.md` → `SPEC-MANIFEST.md` (user-confirmed, never automatic):** if a `PRD-MANIFEST.md` is present and no `SPEC-MANIFEST.md` exists, prompt. A file marked `<!-- pw-status: not-configured -->` is a stub and counts as absent, for either name; the conversion overwrites a stub `SPEC-MANIFEST.md`.
 
-> "You have a legacy `PRD-MANIFEST.md`. `testing-spec` reads the more general `SPEC-MANIFEST.md` (spec sources include `.feature` files and issues) and falls back to `PRD-MANIFEST.md` when it is absent — so no action is required. Would you like me to generate a `SPEC-MANIFEST.md` from your `PRD-MANIFEST.md` now? I will keep `PRD-MANIFEST.md` in place."
+> "You have a legacy `PRD-MANIFEST.md`. `testing-spec` reads the more general `SPEC-MANIFEST.md` (spec sources include `.feature` files and issues) and falls back to `PRD-MANIFEST.md` when it is absent or not configured — so no action is required. Would you like me to generate a `SPEC-MANIFEST.md` from your `PRD-MANIFEST.md` now? I will keep `PRD-MANIFEST.md` in place."
 
-Only migrate on explicit confirmation. Generate `SPEC-MANIFEST.md` from `skills/init/templates/SPEC-MANIFEST.md`, carrying over the PRD directory (as a Spec Source), Test ID Prefixes, Feature Priorities, and Deduplication Rules. Never delete or mutate `PRD-MANIFEST.md`.
+Only migrate on explicit confirmation. Generate `SPEC-MANIFEST.md` from `skills/init/templates/SPEC-MANIFEST.md`, carrying over the PRD directory (as a Spec Source), Extraction Rules (under `### PRD / requirement Markdown`, keeping the template's Gherkin and issue rules), Test ID Prefixes, Feature Priorities, and Deduplication Rules. The conversion never deletes or changes `PRD-MANIFEST.md`.
 
 > **Maintenance note:** When the config structure changes in future, update this section with the new version, the previous versions that require migration, and the structural delta. Use explicit version string matching.
