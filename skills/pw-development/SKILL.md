@@ -221,7 +221,7 @@ When each script chunk exits: read the state file, reconcile the loop's pointers
       - Group threads by `position.new_path` where available
 
 3. **If no new actionable feedback:** Update `last_checked_at` = now; `review_round` is unchanged.
-   - **If no threads are open** (nothing left to address), the head differs from `cr.reported_head_sha` (or it is unset), and the latest pipeline for that head succeeded (`GET_CR_PIPELINES`): give a readiness report — the CR is **ready for a maintainer to merge** at head `{head_sha}`, taken from this poll's `GET_CR` (GitLab `diff_refs.head_sha`/`sha`; GitHub/Gitea `head.sha`) — and write that SHA to `cr.reported_head_sha`. Never offer to merge; keep polling for a terminal state.
+   - **If no threads are open** (nothing left to address), the head differs from `cr.reported_head_sha` (or it is unset), and the latest pipeline for that head succeeded (`GET_CR_PIPELINES`): give a readiness report — the CR is **ready for a maintainer to merge** at head `{head_sha}`, taken from this poll's `GET_CR` (GitLab `diff_refs.head_sha`/`sha`; GitHub/Gitea `head.sha`) — and write that SHA to `cr.reported_head_sha`. Never offer to merge. The report is a progress note, not your final reply: do not end your turn.
    - **If the user explicitly instructs you to merge this CR** (see Role & Objective): read `./references/explicit-merge.md` and follow it.
    - Return to step 2.
 

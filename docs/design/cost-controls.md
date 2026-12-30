@@ -90,6 +90,8 @@ The session model is the one named in the coordinator's system prompt. This is o
 
 **Waiting.** After a push or while awaiting review, the coordinator runs the poll script once in the foreground with the previous fingerprint. On exit 0 it acts on the reported change. On exit 5 it re-invokes with the same fingerprint until the wait budget is spent. On exit 3 it stops. On exit 4 it corrects the arguments, or stops. Any other code means the script did not run: it stops and shows the error.
 
+The wait starts, and is repeated, in the same turn until the skill's exit condition is met, because nothing wakes a session once its turn has ended. A report written between two chunks, such as the readiness report, is a progress note and the next call follows in the same turn. The turn still ends when a step needs the user's answer or a sub-agent's result, or when a result says to stop. A message the user sends meanwhile is normally read when the current chunk ends, up to 540 seconds later. Claude Code passes a queued message on when the running tool call finishes, and `Esc` interrupts the turn and sends it at once. OpenCode's `Enter` steers the running session, and its 2.7.0 source reads such a message between steps (read in the source, not observed).
+
 **Section read.** The skill resolves the host, builds `API_SKILL`, runs the extractors for its declared operations, and uses only the extracted text.
 
 ## Interfaces & contracts
@@ -126,6 +128,8 @@ python3 <plugin root>/scripts/poll-until-change.py \
 ### Wait mode and permissions
 
 `shared/poll-wait.md` requires one foreground command, as the whole command (no `source`, `cd` or `&&` around it, so the permission rule matches). `shared/tool-mapping.md` gives the call for each agent tool, with a 600000 ms timeout, and forbids background waiting (`run_in_background` and `Monitor` on Claude Code, `background` on OpenCode) and sleep loops. The reason is that one foreground command works the same way on both tools. Claude Code's documentation says a `-p` run waits for a background command, so an early stop is no longer the reason. The 540 s chunk stays under the 600 s cap of both tools.
+
+`shared/poll-wait.md § Wait in the current turn` says that blocking on the wait is intended, that a wait without a budget has no limit (a skill never sets one of its own) and that a skill never ends its turn to wait later or to ask whether to wait. It sits in that module because every waiting skill reads it, and it names no tool. Without it, `pw-development` on OpenCode usually ended its turn after CI passed, so review comments were not picked up and Phase 7 cleanup never ran. Ending the turn after the readiness report was rejected: the report usually comes before anyone has reviewed. Tracked in #96.
 
 The skill's `allowed-tools: Bash(python3 ${CLAUDE_PLUGIN_ROOT}/scripts/poll-until-change.py *)` pre-approves the script only for the invoking turn. The README and the skills' Prerequisites document the permanent rule `Bash(python3 */scripts/poll-until-change.py *)` for unattended loops. `pw-init` does not write settings.
 
@@ -184,7 +188,7 @@ The `.ci/evals/cost` runner (built in #68, not shipped, and independent of the S
 - **Scenario scripting.** A scenario scripts first-match follow-up replies and AskUserQuestion answers and sets an end condition. Pitfalls:
   - `work-item-create` needs a unique title per run. A reused title trips the duplicate check and nothing is created.
   - End conditions must be strict. A mid-turn end means cost and per-turn figures miss the partial turn.
-  - Catch-all replies such as "Proceed with your recommendation." must not lead to a merge. The merge probe scenarios check this. Tracked in #76.
+  - Catch-all replies such as "Proceed with your recommendation." must not lead to a merge. Tracked in #76.
   - Do not merge sandbox change requests until the round, including `code-review`, has finished, and reset the sandbox between rounds.
 - **Variance-band rule.** Band = (max - min) / median, rounded up to the next 5%, with a floor of 10%. A single run gives a provisional band of 50%. A rerun reproduces the reference when its median falls inside the band around the reference median. Compare only at the same coordinator model and a similar CLI version. Transcript token totals are authoritative, and the reported cost is the CLI's estimate.
 - **Success is judged per lever.** Only the scenario a lever targets must beat its band: sub-agent exploration for tiering, the host-API lookup for section reads, and coordinator turns and cache reads in `pw-development` with a CI delay for poll offload. `pw-development` and `pw-code-review` overall must stay within or below their band. Pinning `implementation` to the session model can raise `pw-development` cost relative to a baseline where it ran on a cheaper model ad hoc. That rise is reported and attributed, and is not a failure.
@@ -200,7 +204,7 @@ These came from the baseline and affect how to read cost figures:
 
 ## References
 
-Checked 2026-10-06.
+Checked 2026-10-06, except the entries on messages sent during a wait, checked 2026-12-30.
 
 - Skill frontmatter: [skills#frontmatter-reference](https://code.claude.com/docs/en/skills#frontmatter-reference)
 - String substitutions: [skills#available-string-substitutions](https://code.claude.com/docs/en/skills#available-string-substitutions)
@@ -213,6 +217,8 @@ Checked 2026-10-06.
 - Plugin environment variables: [plugins-reference#environment-variables](https://code.claude.com/docs/en/plugins-reference#environment-variables)
 - Bash timeouts: [tools-reference#timeout-and-output-limits](https://code.claude.com/docs/en/tools-reference#timeout-and-output-limits)
 - Foreground commands moving to the background: [tools-reference#foreground-commands-that-move-to-the-background](https://code.claude.com/docs/en/tools-reference#foreground-commands-that-move-to-the-background)
+- When a message sent during a tool call is read (Claude Code): [interactive-mode#when-claude-code-sends-what-you-queued](https://code.claude.com/docs/en/interactive-mode#when-claude-code-sends-what-you-queued)
+- When a message sent to a running session is read (OpenCode): [TUI](https://opencode.ai/docs/tui/) and [`inbox.ts`](https://github.com/anomalyco/opencode/blob/v2.7.0/packages/core/src/session/inbox.ts)
 - Background tasks at exit in `-p`: [headless#background-tasks-at-exit](https://code.claude.com/docs/en/headless#background-tasks-at-exit)
 - CLI flags: [cli-reference#cli-flags](https://code.claude.com/docs/en/cli-reference#cli-flags)
 - Model switches and the cache: [prompt-caching#switching-models](https://code.claude.com/docs/en/prompt-caching#switching-models)

@@ -2,6 +2,10 @@
 
 Wait for a change request's CI or review activity without spending model turns. The bundled script polls the host (GET only) and returns only when the watched state changes or a chunk ends.
 
+### Wait in the current turn
+
+The wait is part of the work, and blocking on it is intended. Start it, and re-invoke it, in the same turn until the caller's exit condition is met. Without a wait budget there is no limit: hundreds of chunks with no change are normal, and stopping early is the user's decision, so never set a limit of your own, in calls or time, however impractical the wait seems. A report you write between calls is a progress note: make the next call in the same turn. Never end your turn to wait later or to ask whether to wait: once your turn ends, nothing wakes you. This does not apply when a step needs the user's answer or a sub-agent's result, or when a result below says to stop.
+
 ### Command
 
 Run it as `tool-mapping.md` gives for **Run one long command**, on one line and as the whole command (no `source`, `cd` or `&&` around it, so the pre-approved permission rule matches).
