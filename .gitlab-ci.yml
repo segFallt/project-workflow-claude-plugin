@@ -49,6 +49,8 @@ smoke-test:
         - shared/**/*
         - scripts/**/*
         - .ci/smoke-test.sh
+        - README.md
+        - CHANGELOG.md
 
 auto-tag:
   stage: validate

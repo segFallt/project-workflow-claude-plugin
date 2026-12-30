@@ -16,6 +16,7 @@
 #   7. Bundled Python scripts compile and their unit tests pass (needs python3).
 #   8. skills/ and shared/ name actions, not one agent tool's features (except
 #      shared/tool-mapping.md and shared/model-tiering.md).
+#   9. Shipped files do not name the internal GitLab host.
 #
 # Exits 1 if any check fails, 0 if all pass.
 
@@ -290,6 +291,23 @@ if [ -z "$hits" ]; then
   pass "skills/ and shared/ name no tool-specific features"
 else
   fail "tool-specific names outside shared/tool-mapping.md (describe the action instead):"
+  printf '%s\n' "$hits"
+fi
+
+# ── 9. Shipped files do not name the internal GitLab host ────────────────────
+#
+# Users get these files from GitHub and cannot reach the internal host. The list
+# matches the release archive in .gitlab-ci.yml.
+
+rc=0
+hits=$(cd "$REPO_ROOT" && grep -rnF 'gitlab.n3.pingleberry.com' skills shared scripts .claude-plugin README.md CHANGELOG.md) || rc=$?
+
+if [ "$rc" -eq 1 ]; then
+  pass "shipped files do not name the internal GitLab host"
+elif [ "$rc" -gt 1 ]; then
+  fail "could not search the shipped files for the internal GitLab host (grep exit $rc)"
+else
+  fail "internal GitLab host in shipped files (link to GitHub instead):"
   printf '%s\n' "$hits"
 fi
 

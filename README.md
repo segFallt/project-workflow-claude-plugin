@@ -49,7 +49,7 @@ For OpenCode installation, updating and usage, see [OpenCode V2](#opencode-v2).
 
 1. Register the marketplace directly from the git repository:
    ```bash
-   claude plugin marketplace add https://gitlab.n3.pingleberry.com/code-agent-workspace/project-workflow-claude-plugin.git
+   claude plugin marketplace add https://github.com/segFallt/project-workflow-claude-plugin.git
    ```
 
 2. Install the plugin (project scope recommended):
@@ -149,7 +149,7 @@ The tiers, `PROJECT.md § Agent Model Tiering` and the variables above do not ap
 
 1. Clone the repository at a release tag (`v2.0.0` or later):
    ```bash
-   git clone --branch v2.0.0 https://gitlab.n3.pingleberry.com/code-agent-workspace/project-workflow-claude-plugin.git ~/project-workflow-claude-plugin
+   git clone --branch v2.0.0 https://github.com/segFallt/project-workflow-claude-plugin.git ~/project-workflow-claude-plugin
    ```
 
 2. Add the clone's `skills` folder to `opencode.json` (`~/.config/opencode/opencode.json` applies to every project):
@@ -208,13 +208,13 @@ This plugin uses [Semantic Versioning](https://semver.org/). Releases are tagged
 The standard install uses the git repository URL directly and pulls the latest `main`:
 
 ```bash
-claude plugin marketplace add https://gitlab.n3.pingleberry.com/code-agent-workspace/project-workflow-claude-plugin.git
+claude plugin marketplace add https://github.com/segFallt/project-workflow-claude-plugin.git
 ```
 
 To pin to a specific tagged release, clone at the desired tag and register using `$HOME` or a full `/absolute/path`:
 
 ```bash
-git clone --branch v1.0.0 https://gitlab.n3.pingleberry.com/code-agent-workspace/project-workflow-claude-plugin.git $HOME/project-workflow-claude-plugin
+git clone --branch v1.0.0 https://github.com/segFallt/project-workflow-claude-plugin.git $HOME/project-workflow-claude-plugin
 claude plugin marketplace add $HOME/project-workflow-claude-plugin
 ```
 
@@ -224,19 +224,14 @@ claude plugin marketplace add $HOME/project-workflow-claude-plugin
 
 **Tracking latest (installed from git URL):**
 
-Claude Code pulls marketplace updates automatically at the start of each session. To force an immediate update, re-run the original `marketplace add` command — it will refresh the local clone:
+Automatic updates are off by default for this marketplace. To turn them on, open `/plugin`, go to the "Marketplaces" tab, select the marketplace and turn on auto-update. To update by hand, run these commands, then restart Claude Code:
 
 ```bash
-claude plugin marketplace add https://gitlab.n3.pingleberry.com/code-agent-workspace/project-workflow-claude-plugin.git
+claude plugin marketplace update project-workflows-marketplace
+claude plugin update project-workflows@project-workflows-marketplace
 ```
 
-If your version of Claude Code includes the `update` subcommand, you can also use it as a shorthand:
-
-```bash
-claude plugin update project-workflows
-```
-
-Note: the `update` subcommand may not be available in all versions of Claude Code — use the `marketplace add` approach above if it is not.
+Pass the scope you installed with to the second command, for example `--scope project`. If you installed the plugin at more than one scope, run it once for each.
 
 **Pinned to a specific version (installed from local clone):**
 
@@ -249,7 +244,7 @@ git -C $HOME/project-workflow-claude-plugin checkout v1.0.0
 
 ### Release history
 
-All releases are listed on the [GitLab Releases page](https://gitlab.n3.pingleberry.com/code-agent-workspace/project-workflow-claude-plugin/-/releases). See [CHANGELOG.md](CHANGELOG.md) for detailed release notes.
+All releases are listed on the [GitHub Releases page](https://github.com/segFallt/project-workflow-claude-plugin/releases). See [CHANGELOG.md](CHANGELOG.md) for detailed release notes.
 
 ### Creating a release (maintainers)
 
