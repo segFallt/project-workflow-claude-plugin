@@ -304,12 +304,7 @@ If no: note that before using any operational skill they should set `API_TOKEN_E
 
 ---
 
-## Step 9: Fresh Init — Update CLAUDE.md
-
-Check if `CLAUDE.md` exists in the project root.
-
-- If it does **not** exist: create it as an empty file, then append the section below.
-- If it **already exists**: check whether `## Project Workflows Configuration` heading is present. If it is, do not append: if that block has `project-workflows:<old name>`, Read `./references/update-mode.md` and apply its **1.7.0 step**, showing the changes and asking before you edit; otherwise tell the user you skipped it. If it is not, append the section.
+## Step 9: Fresh Init — Project Files
 
 **Gitignore update:** Apply the **Gitignore Rule** in `./references/file-generation-rules.md` to ensure `.gitignore` contains `.state-tracking/`.
 
@@ -317,7 +312,7 @@ Check if `CLAUDE.md` exists in the project root.
 
 **Docs tree:** Scaffold the documentation subtree under the docs root captured in the Design Documentation step (default `docs/`). Create the spec/PRD subdirectory (e.g. `docs/prd/`) and, if the profile is `standard` or `full`, a design subdirectory (e.g. `docs/design/`) with `mkdir -p`. **Never clobber existing `docs/` content** — any current `docs/contributing`, `docs/troubleshooting`, or other files must be left untouched; only add missing directories. Do not create documents here — the `pw-documentation` skill authors those on demand.
 
-Read `./references/claude-md-block.md` and append its contents verbatim to the project's `CLAUDE.md`.
+**Instruction file:** Read `./references/instruction-file.md` and follow it. If a block that was already there has `project-workflows:<old name>`, also Read `./references/update-mode.md` and apply its **1.7.0 step**, showing the changes and asking before you edit.
 
 ---
 

@@ -77,6 +77,8 @@ Handle each option:
 
 **Gitignore check (always run in update mode):** After completing any update action, apply the **Gitignore Rule** (see File Generation Rules).
 
+**Instruction file check (always run in update mode):** After completing any update action, Read `./references/instruction-file.md` and follow it.
+
 ### U3: Version Mismatch
 
 > **`pw-version` is the config version, not the plugin release version.** They are deliberately decoupled: `pw-version` changes when existing config files must be migrated, whereas the plugin's release version (`plugin.json`) advances on every release. Never reconcile one to the other.
