@@ -45,9 +45,8 @@ Tell the user:
 > - **PROJECT.md** — the central project reference (required for all skills)
 > - **.env / .env.example** — API token configuration
 > - **STANDARDS.md** — if you plan to use the `code-review` skill
-> - **TEST-MATRIX.md** — if you plan to use the `testing-static`, `testing-spec`, or `testing-prd` skills
-> - **SPEC-MANIFEST.md** — if you plan to use the `testing-spec` skill
-> - **PRD-MANIFEST.md** — if you plan to use the legacy `testing-prd` skill"
+> - **TEST-MATRIX.md** — if you plan to use the `testing-static` or `testing-spec` skills
+> - **SPEC-MANIFEST.md** — if you plan to use the `testing-spec` skill"
 
 ---
 
@@ -143,7 +142,7 @@ Confirm: "Infrastructure sections updated in PROJECT.md."
 Ask the user which additional PROJECT.md sections to fill in now (they can add the rest later by re-running `/project-workflows:init`). Ask three multi-select questions together; a question with nothing selected skips those sections:
 
 > **Routing & work items:**
-> - Domain Concepts (terminology definitions, signal-to-repo routing, PRD directory path) — needed for `issue-creation` skill routing
+> - Domain Concepts (terminology definitions, signal-to-repo routing, PRD directory path) — needed for `work-item` skill routing
 > - Work Item Conventions (hierarchy & typing, lifecycle & status, comment & body conventions) — optional guidance for the `work-item` skill
 > - Agent Model Tiering (override the plugin's default sub-agent model tiers)
 >
@@ -224,17 +223,15 @@ Ask the user (multi-select):
 >
 > Options:
 > - `development` — implement features and fix bugs (uses PROJECT.md only — already done)
-> - `issue-creation` — create well-structured issues (uses PROJECT.md only — already done)
 > - `code-review` — automated code review (needs STANDARDS.md)
 > - `testing-static` — integration testing with static test matrix (needs TEST-MATRIX.md)
 > - `testing-spec` — integration testing from specs: PRDs, issues, `.feature` files (needs TEST-MATRIX.md + SPEC-MANIFEST.md)
-> - `testing-prd` — integration testing driven by your PRDs (needs TEST-MATRIX.md + PRD-MANIFEST.md; superseded by `testing-spec`)
 
 **For `code-review`:** Generate `.claude/project-config/STANDARDS.md` by **reading the template** at `skills/init/templates/STANDARDS.md` (in the same plugin directory as this skill file). This template is the **single source** — do not inline its content here. Keep its `<!-- pw-version: 1.6.0 -->` first line and its `## Universal Principles` table.
 
 **Interactive Universal Principles.** Present the seed Universal Principles rows from the template and ask the user to tailor them:
 
-> "Here are the seed Universal Principles applied to every repo: {list each seed row's Category — Severity}. Would you like to **add** any project-specific principles, or **remove** any seed rows you don't want? (`Severity` is read only by `code-review`, as a floor; `issue-creation` and `development` apply every row and ignore it.)"
+> "Here are the seed Universal Principles applied to every repo: {list each seed row's Category — Severity}. Would you like to **add** any project-specific principles, or **remove** any seed rows you don't want? (`Severity` is read only by `code-review`, as a floor; `work-item` and `development` apply every row and ignore it.)"
 
 Apply their answers — for each added principle collect a Category, a "What to check" description, and a `Severity` floor (`critical`/`warning`/`suggestion`); drop any seed rows they reject — then write the final `## Universal Principles` table.
 
@@ -252,7 +249,7 @@ Apply their answers — for each added principle collect a Category, a "What to 
 
 Then ask: "Would you like to fill in repo-specific standards for any of your repos now? If yes, tell me which repos, the checks that matter most for each (common mistakes in the tech stack, project conventions), and a `Severity` for each." If they provide standards, update the relevant `## {repo_name}` sections with populated rows.
 
-**For `testing-static`, `testing-spec`, or `testing-prd`:** Generate `.claude/project-config/TEST-MATRIX.md`:
+**For `testing-static` or `testing-spec`:** Generate `.claude/project-config/TEST-MATRIX.md`:
 
 Read the template file at `skills/init/templates/TEST-MATRIX.md` (in the same plugin directory as this skill file) to get the exact structure. Add `<!-- pw-version: 1.6.0 -->` as the first line of the generated file, then pre-fill what you know from earlier phases:
 
@@ -261,19 +258,15 @@ Read the template file at `skills/init/templates/TEST-MATRIX.md` (in the same pl
 
 Tell the user: "I've generated TEST-MATRIX.md with your infrastructure pre-filled. The `<!-- REPLACE THIS: ... -->` markers show sections that need your specific service details (container names, ports, health endpoints, browser test flows). Review the file and fill these in."
 
-**For `testing-prd`:** Also generate `.claude/project-config/PRD-MANIFEST.md`.
+**For `testing-spec`:** Generate `.claude/project-config/SPEC-MANIFEST.md` from `skills/init/templates/SPEC-MANIFEST.md`. Keep the `<!-- pw-version: 1.6.0 -->` first line, fill the **Spec Sources** table from the docs root and spec sources in `§ Design Documentation` (PRD directory, `.feature` globs, issue references), and replace the `<!-- REPLACE THIS -->` blocks in `## Test ID Prefixes` and `## Feature Priorities` from the user's answers to the question below. If `§ Design Documentation` has no spec sources (for example, it was skipped), ask where specs live too.
 
 Ask:
-> "For the PRD-MANIFEST, I need your feature categories. For each feature area in your project, provide:
+> "For the SPEC-MANIFEST, I need your feature categories. For each feature area in your project, provide:
 > - Category name (e.g. 'User Authentication')
 > - Short ID prefix (3–6 chars, e.g. 'AUTH-')
-> - Which PRD file covers it (filename or pattern)
+> - Which spec source covers it (PRD file or pattern, `.feature` file, or issues)
 > - Test method (curl HTTP calls, Playwright, etc.)
 > - Priority: Must Have / Should Have / Nice to Have"
-
-Read the template at `skills/init/templates/PRD-MANIFEST.md` (in the same plugin directory as this skill file). Generate PRD-MANIFEST.md with that full static content, add `<!-- pw-version: 1.6.0 -->` as the first line, and replace the `<!-- REPLACE THIS -->` blocks in `## Test ID Prefixes` and `## Feature Priorities` with populated tables from the user's answers.
-
-**For `testing-spec`:** Generate `.claude/project-config/SPEC-MANIFEST.md` from `skills/init/templates/SPEC-MANIFEST.md`. Keep the `<!-- pw-version: 1.6.0 -->` first line, fill the **Spec Sources** table from the docs root and spec sources captured in the Design Documentation step (PRD directory, `.feature` globs, issue references), and replace the `<!-- REPLACE THIS -->` blocks in `## Test ID Prefixes` and `## Feature Priorities` from the user's answers. Retain the `PRD-MANIFEST.md` template this release — `testing-spec` reads `SPEC-MANIFEST.md` and falls back to a legacy `PRD-MANIFEST.md`.
 
 **For any skill NOT selected:** Still create the config file (so it exists and is discoverable) but with a clear header:
 ```

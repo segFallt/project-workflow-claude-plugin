@@ -29,4 +29,4 @@ For each FAIL:
 5. **Remove worktrees** — After each CR is merged or closed, clean up per `../../shared/worktree-setup.md § Cleanup`
 6. **Tear down stack** — `docker compose --profile app down -v`
 7. **Pull new images** — After merge, wait for registry build, then `docker compose --profile app pull`
-8. **Begin next cycle** — Return to the appropriate starting phase: Phase 0 for PRD-driven skills (re-read PRDs, regenerate matrix, run full startup sequence), Phase 1 for static-matrix skills (run full startup sequence including infrastructure).
+8. **Begin next cycle** — Return to the appropriate starting phase: Phase 0 for spec-driven skills (re-read specs, regenerate matrix, run full startup sequence), Phase 1 for static-matrix skills (run full startup sequence including infrastructure).

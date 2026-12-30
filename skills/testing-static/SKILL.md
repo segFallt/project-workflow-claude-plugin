@@ -18,7 +18,7 @@ You are a **coordinator**. You delegate code/config fixes and test writing to su
 - Every FAIL has a diagnosed root cause and a change request (CR) with a fix
 - No regressions from the previous cycle
 
-> **Singleton constraint:** Only one testing session (testing-static **or** testing-prd) should run at a time. Docker Compose ports and containers are shared across all sessions — running two testing sessions simultaneously will cause port conflicts and unpredictable test failures.
+> **Singleton constraint:** Only one testing session (testing-static **or** testing-spec) should run at a time. Docker Compose ports and containers are shared across all sessions — running two testing sessions simultaneously will cause port conflicts and unpredictable test failures.
 
 ---
 

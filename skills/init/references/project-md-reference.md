@@ -194,7 +194,7 @@ _Use these signals to route issues and changes to the correct repository:_
 
 Root: `<PRD_DIRECTORY>`
 
-Read all Markdown files in this directory as PRD inputs. See `PRD-MANIFEST.md` for extraction rules, test ID prefixes, and feature priorities — this file ships with the template as a skeleton that you fill in with your project's PRD categories. The `testing-prd` skill uses it to dynamically generate integration tests from your PRDs.
+Read all Markdown files in this directory as PRD inputs. See `SPEC-MANIFEST.md` for extraction rules, test ID prefixes, and feature priorities — this file ships with the template as a skeleton that you fill in with your project's PRD categories. The `testing-spec` skill uses it to dynamically generate integration tests from your specs.
 
 ---
 
