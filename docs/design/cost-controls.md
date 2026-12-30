@@ -139,7 +139,7 @@ The skill's `allowed-tools: Bash(python3 ${CLAUDE_PLUGIN_ROOT}/scripts/poll-unti
 
 ### Explicit merge
 
-The readiness report states the head SHA and is given when no threads are open, the head differs from `cr.reported_head_sha` (or it is unset) and the latest pipeline succeeded. On an explicit instruction, `references/explicit-merge.md` is read and: A report given between two waits may not be shown to the user (OpenCode often hides it), so `cr.reported_head_sha` does not prove that the user saw that commit (#97).
+The readiness report states the head SHA and is given when no threads are open, the head differs from `cr.reported_head_sha` (or it is unset) and the latest pipeline succeeded. A report given between two waits may not be shown to the user (OpenCode often hides it), so `cr.reported_head_sha` does not prove that the user saw that commit (#97). On an explicit instruction, `references/explicit-merge.md` is read and:
 
 1. A fresh `GET_CR` and `GET_CR_PIPELINES` confirm the pipeline succeeded, the host reports the change request mergeable and the current head equals `cr.reported_head_sha`.
 2. On failure, nothing is merged, the failed check is named and the flow returns to the Phase 6 loop.
