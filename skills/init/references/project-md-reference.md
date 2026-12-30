@@ -37,7 +37,7 @@
 
 ### Credential Loading
 
-Load credentials from `<ENV_FILE_PATH>`:
+Credentials come from the environment first, otherwise from `<ENV_FILE_PATH>` (optional when they are set in the environment):
 
 ```
 <API_TOKEN_ENV_VAR>=<personal access token>

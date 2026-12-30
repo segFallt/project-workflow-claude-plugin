@@ -298,11 +298,11 @@ REPO_HOST_URL=
 ```
 
 Ask the user:
-> "Would you like to create your `.env` file now? It will be written directly to `.claude/project-config/.env` — your token will not be stored anywhere else. (Make sure `.claude/project-config/.env` is in your `.gitignore`.) If yes, provide your API token value."
+> "The `.env` file is optional when the token is already set in your environment. Would you like to create it now? It will be written directly to `.claude/project-config/.env` — your token will not be stored anywhere else. (Make sure `.claude/project-config/.env` is in your `.gitignore`.) If yes, provide your API token value."
 
 If yes: create `.claude/project-config/.env` with `API_TOKEN_ENV_VAR={token}` and the other two variables empty with comments.
 
-If no: note that they should copy `.env.example` to `.env` and fill in `API_TOKEN_ENV_VAR` before using any operational skill.
+If no: note that before using any operational skill they should set `API_TOKEN_ENV_VAR` in the environment, or copy `.env.example` to `.env` and fill it in.
 
 ---
 
@@ -338,7 +338,7 @@ Print a tailored completion summary:
 ### Needs Your Attention
 {For each <!-- REPLACE THIS --> marker left in TEST-MATRIX.md, list the section}
 {For each <!-- not-configured --> section in PROJECT.md, list it}
-{If .env was not created: "Copy .env.example to .env and fill in API_TOKEN_ENV_VAR"}
+{If .env was not created: "Set API_TOKEN_ENV_VAR in your environment, or copy .env.example to .env and fill it in"}
 
 ### Skipped (configure later with /project-workflows:init)
 {list any skills/sections the user deferred}
@@ -346,6 +346,6 @@ Print a tailored completion summary:
 ### Next Steps
 1. {If PROJECT.md sections are unfilled}: Fill in the remaining sections of PROJECT.md
 2. {If TEST-MATRIX.md has REPLACE THIS markers}: Review TEST-MATRIX.md and fill in service-specific checks
-3. {If .env not yet created}: Copy .env.example → .env and add your API token
+3. {If .env not yet created}: Set your API token in the environment, or copy .env.example → .env and add it
 4. You're ready to use: {list the skills that are now configured}
 ```

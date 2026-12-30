@@ -26,7 +26,7 @@
 
 ### Credential Loading
 
-Load credentials from `.claude/project-config/.env`:
+Credentials come from the environment first, otherwise from `.claude/project-config/.env` (optional when they are set in the environment):
 
 ```
 API_TOKEN_ENV_VAR=<personal access token>

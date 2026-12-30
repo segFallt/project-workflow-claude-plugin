@@ -6,7 +6,7 @@ This directive standardizes worktree creation, agent identity, authenticated pus
 
 Before creating a worktree, ensure:
 - You have read `.claude/project-config/PROJECT.md` to obtain `<WORKTREES_BASE>`, the repo's local path, and the host configuration
-- You have loaded credentials from `<ENV_FILE_PATH>` via `source <ENV_FILE_PATH>`
+- You can load the access token as the host API's `## Authentication` section describes (environment first, then `<ENV_FILE_PATH>`)
 
 ### Step 1: Fetch & Create Worktree
 
@@ -28,6 +28,8 @@ Resolve the agent's git identity from the repository host API. This identity is 
 
 **GitLab:**
 ```bash
+[ -n "$<API_TOKEN_ENV_VAR>" ] || <API_TOKEN_ENV_VAR>=$(. <ENV_FILE_PATH> && printf %s "$<API_TOKEN_ENV_VAR>")
+: "${<API_TOKEN_ENV_VAR>:?not set in the environment or <ENV_FILE_PATH>}"
 AGENT_USER=$(curl -s -H "PRIVATE-TOKEN: $<API_TOKEN_ENV_VAR>" \
   "<API_BASE_URL>/api/v4/user")
 GIT_USER_NAME=$(echo "$AGENT_USER" | python3 -c \
@@ -39,6 +41,8 @@ print(u.get('commit_email') or u.get('email') or u['username']+'@users.noreply.<
 
 **GitHub:**
 ```bash
+[ -n "$<API_TOKEN_ENV_VAR>" ] || <API_TOKEN_ENV_VAR>=$(. <ENV_FILE_PATH> && printf %s "$<API_TOKEN_ENV_VAR>")
+: "${<API_TOKEN_ENV_VAR>:?not set in the environment or <ENV_FILE_PATH>}"
 AGENT_USER=$(curl -s -H "Authorization: Bearer $<API_TOKEN_ENV_VAR>" \
   "<API_BASE_URL>/user")
 GIT_USER_NAME=$(echo "$AGENT_USER" | python3 -c \
@@ -50,6 +54,8 @@ print(u.get('email') or str(u['id'])+'+'+u['login']+'@users.noreply.<GITHUB_HOST
 
 **Gitea:**
 ```bash
+[ -n "$<API_TOKEN_ENV_VAR>" ] || <API_TOKEN_ENV_VAR>=$(. <ENV_FILE_PATH> && printf %s "$<API_TOKEN_ENV_VAR>")
+: "${<API_TOKEN_ENV_VAR>:?not set in the environment or <ENV_FILE_PATH>}"
 AGENT_USER=$(curl -s -H "Authorization: token $<API_TOKEN_ENV_VAR>" \
   "<GITEA_HOST>/api/v1/user")
 GIT_USER_NAME=$(echo "$AGENT_USER" | python3 -c \
@@ -92,6 +98,8 @@ git -C <WORKTREE_PATH> \
 
 **Pushing** — one command that defines the push URL (Step 3, for your host) and pushes with it (no `remote set-url`):
 ```bash
+[ -n "$<API_TOKEN_ENV_VAR>" ] || <API_TOKEN_ENV_VAR>=$(. <ENV_FILE_PATH> && printf %s "$<API_TOKEN_ENV_VAR>")
+: "${<API_TOKEN_ENV_VAR>:?not set in the environment or <ENV_FILE_PATH>}"
 PUSH_URL="https://oauth2:$<API_TOKEN_ENV_VAR>@<HOST>/<GROUP>/<REPO>.git" && git -C <WORKTREE_PATH> push "$PUSH_URL" {branch_name}
 ```
 

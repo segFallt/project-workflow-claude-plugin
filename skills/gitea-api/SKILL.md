@@ -13,11 +13,12 @@ This document maps standardized operation names to their Gitea REST API equivale
 
 Token header: `Authorization: token $<API_TOKEN_ENV_VAR>`
 
-Load from `<ENV_FILE_PATH>`:
+The environment comes first; the credential file `<ENV_FILE_PATH>` is optional. Start every command that uses the token with these two lines (variables do not carry over between commands):
 ```bash
-source <ENV_FILE_PATH>
-export GITEA_TOKEN=$<API_TOKEN_ENV_VAR>
+[ -n "$<API_TOKEN_ENV_VAR>" ] || <API_TOKEN_ENV_VAR>=$(. <ENV_FILE_PATH> && printf %s "$<API_TOKEN_ENV_VAR>")
+: "${<API_TOKEN_ENV_VAR>:?not set in the environment or <ENV_FILE_PATH>}"
 ```
+`<ENV_FILE_PATH>` must contain a `/`: write a bare file name such as `.env` as `./.env` (`sh` and `zsh` do not look for a bare name in the current folder). If the second line fails, stop before any change and tell the user which variable to set and which file was checked. Never print the token.
 
 curl base:
 ```bash

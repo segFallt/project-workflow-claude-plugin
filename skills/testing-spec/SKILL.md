@@ -25,7 +25,7 @@ This skill supersedes `testing-prd`. `testing-static` is unrelated (a hand-writt
 | Config | `.claude/project-config/PROJECT.md` | Architecture, repos, host configuration |
 | Config | `.claude/project-config/TEST-MATRIX.md` | Infrastructure checks, startup sequence, model selection |
 | Config | `.claude/project-config/SPEC-MANIFEST.md` | Spec sources, extraction rules, test-ID prefixes, priorities, dedup. **Falls back to the legacy `PRD-MANIFEST.md`** — see Phase 0, Step 0a |
-| Env var | `API_TOKEN_ENV_VAR` | Repository host token, sourced from `<ENV_FILE_PATH>` |
+| Env var | `API_TOKEN_ENV_VAR` | Repository host token, from the environment, otherwise from `<ENV_FILE_PATH>` |
 | Tool | `curl`, `git`, `docker compose` | API/health checks, branches/worktrees, stack management |
 | Tool | `python3` | Runs the bundled CI poll script (Phase 4). For unattended loops, add `Bash(python3 */scripts/poll-until-change.py *)` to `permissions.allow` in your settings |
 | Tool | Playwright MCP | Browser UI checks (`UI-*`) |

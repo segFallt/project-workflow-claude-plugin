@@ -22,7 +22,7 @@ You are a **coordinator**. You delegate code writing and test authoring to sub-a
 
 - **`.claude/project-config/PROJECT.md`** — populated; the source of truth for all repo and host configuration (see `../../shared/environment-setup.md`)
 - **`.claude/project-config/STANDARDS.md`** — optional; shared engineering standards actively applied as implementation requirements and in the design document (every row; `Severity` ignored). Absent → skip gracefully
-- **`API_TOKEN_ENV_VAR`** — repository-host personal access token, sourced from `<ENV_FILE_PATH>`; never use the project owner's personal credentials directly
+- **`API_TOKEN_ENV_VAR`** — repository-host personal access token, from the environment, otherwise from `<ENV_FILE_PATH>`; never use the project owner's personal credentials directly
 - **`curl`** and **`git`** — required for API calls and repo/git operations
 - **`python3`** — runs the bundled CI/review poll script. For unattended loops, add `Bash(python3 */scripts/poll-until-change.py *)` to `permissions.allow` in your settings; the skill's own pre-approval lasts only until your next message
 
@@ -147,6 +147,8 @@ git -C <WORKTREE_PATH> log --oneline --after="<created_at>"
 
 1. **Push the branch** with the single-command form from `../../shared/worktree-setup.md` (`PUSH_URL` defined in the same command as the push). Do NOT use `git push origin`:
    ```bash
+   [ -n "$<API_TOKEN_ENV_VAR>" ] || <API_TOKEN_ENV_VAR>=$(. <ENV_FILE_PATH> && printf %s "$<API_TOKEN_ENV_VAR>")
+   : "${<API_TOKEN_ENV_VAR>:?not set in the environment or <ENV_FILE_PATH>}"
    PUSH_URL="<push URL per worktree-setup Step 3>" && git -C <WORKTREE_PATH> push "$PUSH_URL" {branch_name}
    ```
 2. **Create the CR** via `CREATE_CR` using the CR Description template (`./templates/cr-description.md`)
@@ -241,6 +243,8 @@ When each script chunk exits: read the state file, reconcile the loop's pointers
       ```
    h. Push the changes using the authenticated push URL from worktree setup:
       ```bash
+      [ -n "$<API_TOKEN_ENV_VAR>" ] || <API_TOKEN_ENV_VAR>=$(. <ENV_FILE_PATH> && printf %s "$<API_TOKEN_ENV_VAR>")
+      : "${<API_TOKEN_ENV_VAR>:?not set in the environment or <ENV_FILE_PATH>}"
       PUSH_URL="<push URL per worktree-setup Step 3>" && git -C <WORKTREE_PATH> push "$PUSH_URL" {branch_name}
       ```
    i. For each discussion in `changes_made` from the sub-agent output:
