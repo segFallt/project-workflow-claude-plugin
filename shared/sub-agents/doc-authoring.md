@@ -28,10 +28,12 @@ You author right-sized documentation for the project described in `.claude/proje
 
 ## Instructions
 
-1. Read `shared/documentation-taxonomy.md`. Use its escalation matrix to decide which documents this change needs, given the change's significance and the project's profile (the profile is the ceiling; the matrix is the floor).
-2. For each required document, draft it from its `skills/documentation/templates/` template ({BRD,PRD,SDD,TSD}.md). Fill every `<!-- REPLACE THIS -->` marker with content grounded in the change and codebase context — never leave a marker unfilled and never invent facts not supported by the context.
-3. Write the PRD's behavioural acceptance criteria as Gherkin per `skills/documentation/templates/gherkin-guide.md`. Keep every `.feature` block valid; if a Gherkin parser/linter is available (e.g. `@cucumber/gherkin`), validate before returning. Process/DoD gates go in the PRD's Definition of Done, not in Given/When/Then.
+1. Read `{plugin_root}/shared/documentation-taxonomy.md`. Use its escalation matrix to decide which documents this change needs, given the change's significance and the project's profile (the profile is the ceiling; the matrix is the floor).
+2. For each required document, draft it from its `{plugin_root}/skills/documentation/templates/` template ({BRD,PRD,SDD,TSD}.md). Fill every `<!-- REPLACE THIS -->` marker with content grounded in the change and codebase context — never leave a marker unfilled and never invent facts not supported by the context.
+3. Write the PRD's behavioural acceptance criteria as Gherkin per `{plugin_root}/skills/documentation/templates/gherkin-guide.md`. Keep every `.feature` block valid; if a Gherkin parser/linter is available (e.g. `@cucumber/gherkin`), validate before returning. Process/DoD gates go in the PRD's Definition of Done, not in Given/When/Then.
 4. Do NOT restate the escalation matrix in your output — reference it. Do NOT author documents the matrix does not call for.
+
+If a file under `{plugin_root}` is missing, stop and report the path you tried.
 
 Return a JSON object with this exact structure:
 
@@ -69,6 +71,7 @@ Return a JSON object with this exact structure:
 | Placeholder | Source | Description |
 |-------------|--------|-------------|
 | `{change_description}` | Orchestrator | What is being built or changed, and why |
+| `{plugin_root}` | Orchestrator | The dispatching skill's plugin root, as a full path |
 | `{code_exploration_output_or_summary}` | `code-exploration` sub-agent | Files, interfaces, and patterns relevant to the change |
 | `{repo_name}` / `{local_repo_path}` | `PROJECT.md § Repository Locations` | Target repo and its local path |
 | `{profile}` | `PROJECT.md § Design Documentation` | `lite` / `standard` / `full`; default `standard` |

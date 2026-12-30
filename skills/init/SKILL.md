@@ -7,6 +7,9 @@ You are configuring the `project-workflows` plugin for a project. Your first job
 
 > **Note on `AskUserQuestion`:** This skill calls `AskUserQuestion` for multi-select questions (skill selection, optional section selection). This is a native Claude Code tool available in all plugin contexts. For other questions, ask conversationally in your response text.
 
+Plugin root: ${CLAUDE_PLUGIN_ROOT}
+If that is not a full path, the plugin root is the folder two levels above this skill's base directory. Write it as a full path without `..`. Paths in these instructions that start with `shared/`, `skills/` or `scripts/` are inside it. If a plugin file is missing, stop and report the full path you tried.
+
 ---
 
 ## Step 1: Detect Mode

@@ -64,6 +64,7 @@ source <ENV_FILE_PATH>
 
 Read `../../shared/api-dispatch.md`.
 Plugin root: ${CLAUDE_PLUGIN_ROOT}
+If that is not a full path, the plugin root is the folder two levels above this skill's base directory. Write it as a full path without `..`. Paths in these instructions that start with `shared/`, `skills/` or `scripts/` are inside it. If a plugin file is missing, stop and report the full path you tried.
 
 All API calls in this skill use the following **standardized operation names**. Read each operation's exact curl command per `shared/api-dispatch.md`.
 

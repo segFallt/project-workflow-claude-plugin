@@ -8,7 +8,8 @@
 #   4. On-demand pointers in SKILL.md files (./sub-agents/, ./templates/,
 #      ./references/, ../../shared/, ../../scripts/*.py,
 #      ${CLAUDE_PLUGIN_ROOT}/scripts/*.py) and scripts/*.py pointers in
-#      shared/*.md resolve to existing, non-empty files.
+#      shared/*.md resolve to existing, non-empty files. {plugin_root}/ paths in
+#      sub-agent prompts resolve too (a trailing / names a folder).
 #   5. skills/init/templates/STANDARDS.md has its required heading and columns.
 #   6. Each host-API skill (gitlab/github/gitea) has the section and operation
 #      anchors shared/api-dispatch.md extracts.
@@ -102,7 +103,9 @@ done
 #     scripts (the latter is the form used in `allowed-tools` frontmatter)
 # shared/*.md files name scripts as `<PLUGIN_ROOT>/scripts/<...>.py`; any
 # `scripts/<...>.py` in them must exist under the repo root.
-# Each target must exist and be non-empty. Cross-skill ../<skill>/SKILL.md
+# Sub-agent prompts name plugin files as {plugin_root}/<path>, which the
+# dispatching skill fills in; a path ending in / must be a folder.
+# Each file target must exist and be non-empty. Cross-skill ../<skill>/SKILL.md
 # redirects are intentionally out of scope (not Layer-3 relocation pointers).
 
 for skill_md in "$REPO_ROOT/skills"/*/SKILL.md; do
@@ -150,6 +153,24 @@ for shared_md in "$REPO_ROOT/shared"/*.md; do
       fail "shared/$shared_name -> $ref does not exist"
     else
       fail "shared/$shared_name -> $ref is empty"
+    fi
+  done
+done
+
+for agent_file in "$REPO_ROOT/shared/sub-agents"/*.md "$REPO_ROOT/skills"/*/sub-agents/*.md; do
+  [ -f "$agent_file" ] || continue
+
+  rel=$(echo "$agent_file" | sed "s|$REPO_ROOT/||")
+  refs=$(grep -oE '\{plugin_root\}/[A-Za-z0-9_/.-]+' "$agent_file" | sort -u || true)
+
+  for ref in $refs; do
+    target="$REPO_ROOT/${ref#*\}/}"
+
+    # -f is false for a path ending in /, and -d is only tried for one.
+    if { [ -f "$target" ] && [ -s "$target" ]; } || { [ "${ref%/}" != "$ref" ] && [ -d "$target" ]; }; then
+      pass "$rel -> $ref resolves"
+    else
+      fail "$rel -> $ref is missing or empty"
     fi
   done
 done
