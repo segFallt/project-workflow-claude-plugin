@@ -166,7 +166,7 @@ Phases 5 and 6 each run a polling loop governed by the two rules below. Each pha
 
 #### Loop exit directive
 
-**DO NOT EXIT THE LOOP EARLY.** Keep polling until one of the loop's enumerated exit conditions (listed in the phase) is met. A chunk that ends with no change (exit `2`), "no new feedback", or "one cycle completed with no activity" is **NOT** an exit condition — the work is still in progress; continue polling. If you do exit, you MUST announce: "Exiting {loop name} because: {reason}."
+**DO NOT EXIT THE LOOP EARLY.** Keep polling until one of the loop's enumerated exit conditions (listed in the phase) is met. A chunk that ends with no change (exit `5`), "no new feedback", or "one cycle completed with no activity" is **NOT** an exit condition — the work is still in progress; continue polling. A poll result that `../../shared/poll-wait.md` says to stop on always ends the loop, in addition to the phase's exit conditions. If you do exit, you MUST announce: "Exiting {loop name} because: {reason}."
 
 #### State reconcile (every chunk exit)
 
@@ -190,8 +190,8 @@ When each script chunk exits: read the state file, reconcile the loop's pointers
    d. Present diagnosis and proposed fix to the user; wait for approval
    e. Read `./sub-agents/implementation.md` and dispatch via the Agent tool to fix the failure
    f. Commit and push the fix; return to step 1 with a fresh budget, keeping the last fingerprint (the new pipeline wakes the wait)
-3. **On pipeline still running** (exit `0` with `terminal: false`, or exit `2` within budget): return to step 1. Do NOT exit.
-4. **On pipeline stuck** (exit `2` with the budget spent): Handle per **Error Handling** ("CI stuck") — then wait for the user's guidance
+3. **On pipeline still running** (exit `0` with `terminal: false`, or exit `5` within budget): return to step 1. Do NOT exit.
+4. **On pipeline stuck** (exit `5` with the budget spent): Handle per **Error Handling** ("CI stuck") — then wait for the user's guidance
 5. **On pipeline success:** Confirm to the user that the pipeline is green and that you are entering review feedback monitoring, then proceed to Phase 6 (Code Review Feedback Loop). Report status using `./templates/pipeline-status.md`.
 
 ### Phase 6: Code Review Feedback Loop
@@ -206,7 +206,7 @@ When each script chunk exits: read the state file, reconcile the loop's pointers
    - **On resume (state file has `phase=6`):** restore `last_checked_at`, `review_round`, `max_review_rounds`, and `skipped_items[]` from the state file — do not reset them
 
 2. **Wait for activity** — per `../../shared/poll-wait.md` with `--watch cr-activity --cr <cr.project_id>:<cr.iid> --ignore-self`, from `loop.last_fingerprint_activity` if set; no budget.
-   **State reconcile:** Per the **State reconcile** rule above — reconcile `loop.*`, `cr.*`, `worktrees`, and `skipped_items[]`. On exit `2`, re-invoke; on exit `0`:
+   **State reconcile:** Per the **State reconcile** rule above — reconcile `loop.*`, `cr.*`, `worktrees`, and `skipped_items[]`. On exit `5`, re-invoke; on exit `0`:
    a. Fetch CR details via `GET_CR`
    b. **If `state` is `merged`:** Notify the user. Proceed to Phase 7.
    c. **If `state` is `closed`:** Notify the user that the CR was closed unexpectedly. Proceed to Phase 7.

@@ -27,8 +27,9 @@ stdout is one JSON object: `fingerprint`, `changed[]`, `elapsed_s`, and `targets
 | Exit | Meaning | Action |
 |------|---------|--------|
 | `0` | Changed (or first read) | Persist the fingerprint; act on the `changed` targets |
-| `2` | Chunk ended with no change | Re-invoke with the same `--fingerprint` and `--max-wait` = min(540, budget left) until the caller's wait budget (sum of `elapsed_s`) is spent |
+| `5` | Chunk ended with no change | Re-invoke with the same `--fingerprint` and `--max-wait` = min(540, budget left) until the caller's wait budget (sum of `elapsed_s`) is spent |
 | `3` | Token rejected repeatedly | Stop waiting; tell the user the token was rejected and wait for guidance |
-| `4` | Bad arguments or unknown CR | Fix the arguments; never re-run unchanged |
+| `4` | Bad arguments or unknown CR | Fix the arguments; never re-run unchanged. If you cannot fix them, stop waiting, show the user the error and wait for guidance |
+| Any other code | The script did not run | Stop waiting, show the user the error output, and wait for guidance. Never re-run unchanged |
 
 Transient errors (401/5xx/network) are retried and logged to stderr; report them only with exit `3` or `4`.

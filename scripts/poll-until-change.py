@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Wait, without a model in the loop, until a change request's CI or activity changes.
 
-Usage (one foreground chunk; re-invoke with the printed fingerprint on exit 2):
+Usage (one foreground chunk; re-invoke with the printed fingerprint on exit 5):
 
     python3 poll-until-change.py --host gitlab|github|gitea --watch pipeline|cr-activity \
         --api-base <API base URL> --cr <project>:<iid> [--cr ...] \
@@ -18,10 +18,10 @@ reported at once (exit 0), so the caller can start watching from it.
 
 Exit codes:
     0  changed: prints JSON with the new fingerprint and the changed target(s)
-    2  --max-wait reached without a change: prints JSON (fingerprint unchanged)
     3  persistent authentication failure (start-up identity lookup, or
        --max-auth-failures consecutive polls rejected)
     4  bad arguments, unknown host, or a target/API base that does not exist
+    5  --max-wait reached without a change: prints JSON (fingerprint unchanged)
 
 The chunk, start-up identity lookup included, ends within --max-wait: no
 request starts after the deadline, each request's timeout is clamped to the
@@ -48,7 +48,7 @@ from datetime import datetime, timezone
 from typing import Callable, Dict, Iterable, List, Mapping, NamedTuple, Optional, Sequence, Tuple
 
 EXIT_CHANGED = 0
-EXIT_MAX_WAIT = 2
+EXIT_MAX_WAIT = 5  # never 1 or 2: Python exits with those when the script fails to run
 EXIT_AUTH = 3
 EXIT_USAGE = 4
 
@@ -511,7 +511,7 @@ ADAPTERS = {"gitlab": GitLabAdapter, "github": GitHubAdapter, "gitea": GiteaAdap
 
 
 class _Parser(argparse.ArgumentParser):
-    def error(self, message: str) -> None:  # exit 4, not argparse's 2 (2 means max-wait here)
+    def error(self, message: str) -> None:  # exit 4, not argparse's 2 (2 means the script did not run)
         raise UsageError(message)
 
 

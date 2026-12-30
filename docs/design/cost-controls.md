@@ -82,7 +82,7 @@ A Python standard-library script that owns the per-host logic. The coordinator p
 
 The session model is the one named in the coordinator's system prompt. This is observed behaviour, not documented, because no documented way exists for a skill to read its own model. If the coordinator cannot name it, the cap yields `inherit`.
 
-**Waiting.** After a push or while awaiting review, the coordinator runs the poll script once in the foreground with the previous fingerprint. On exit 0 it acts on the reported change. On exit 2 it re-invokes with the same fingerprint until the wait budget is spent. On exit 3 or 4 it stops.
+**Waiting.** After a push or while awaiting review, the coordinator runs the poll script once in the foreground with the previous fingerprint. On exit 0 it acts on the reported change. On exit 5 it re-invokes with the same fingerprint until the wait budget is spent. On exit 3 it stops. On exit 4 it corrects the arguments, or stops. Any other code means the script did not run: it stops and shows the error.
 
 **Section read.** The skill resolves the host, builds `API_SKILL`, runs the extractors for its declared operations, and uses only the extracted text.
 
@@ -108,9 +108,10 @@ python3 <plugin root>/scripts/poll-until-change.py \
 | Code | Meaning | Coordinator action |
 |------|---------|--------------------|
 | 0 | Changed, or first read (no `--fingerprint`, or a `--cr` missing from it) | Act on `changed[]` |
-| 2 | Chunk ended with no change | Re-invoke with the same fingerprint and `--max-wait` = min(540, budget left) until the summed `elapsed_s` spends the budget |
+| 5 | Chunk ended with no change | Re-invoke with the same fingerprint and `--max-wait` = min(540, budget left) until the summed `elapsed_s` spends the budget |
 | 3 | Token rejected repeatedly | Stop and tell the user |
-| 4 | Bad arguments or unknown change request or host | Do not re-run unchanged |
+| 4 | Bad arguments or unknown change request or host | Do not re-run unchanged. Correct the arguments, or else stop and show the error |
+| Any other | The script did not run | Stop, show the error output and wait for guidance. Never re-run unchanged |
 
 - **Retries.** 401, 403, 429, 5xx and network errors are retried with backoff (default 60 s for pipelines, 90 s for activity, factor 1.5, capped at 300 s) and logged to stderr. Pagination is capped at 50 pages.
 - **Time.** The deadline includes start-up, and each request is clamped to the time left.
@@ -151,6 +152,7 @@ One new optional `PROJECT.md` section and the state fields above. No other schem
 - **CI stuck.** `development` allows a 20-minute budget (summed `elapsed_s`) with no terminal status, then follows its CI-stuck error path. A pipeline status `none` or a SHA other than the pushed head counts as running. `canceled` counts as failed. `skipped` means CI produced no result: the skill tells the user and waits for guidance instead of starting a fix cycle.
 - **Token rejected.** Exit 3: the skill stops and tells the user, since retrying cannot help.
 - **Bad arguments.** Exit 4: the skill fixes the call or reports, and never re-runs unchanged.
+- **Poll script did not run.** A code outside the exit code table, such as `1` (Python error), `2` (file not found) or `127` (`python3` missing): the skill stops waiting, shows the error output and waits for guidance. The wait-loop rules allow this exit, as they do a stop on exit 3 or 4.
 - **Head changed before merge.** The explicit merge is refused, and the skill returns to the readiness loop.
 - **Poll permission missing in an unattended loop.** The call is denied after the invoking turn. The documented `permissions.allow` rule prevents this.
 
