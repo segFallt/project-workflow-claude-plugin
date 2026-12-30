@@ -82,6 +82,8 @@ This creates the following files in `.claude/project-config/`:
 
 Populate these files with your project's details. All other skills read from them at runtime — no further configuration required.
 
+`pw-init` also writes a short guide to the plugin into one instruction file: `AGENTS.md` if the project has one, otherwise `CLAUDE.md` or `.claude/CLAUDE.md` (it creates `CLAUDE.md` if there is neither). OpenCode does not read `.claude/CLAUDE.md`. Claude Code reads `AGENTS.md` by itself from version 2.1.277 (2.1.281 on Amazon Bedrock or with telemetry disabled), but not when a `CLAUDE.md`, `.claude/CLAUDE.md` or `CLAUDE.local.md` is in the project folder or above it; `pw-init` then offers to add an `@AGENTS.md` import line.
+
 ## Usage
 
 Once configured, invoke skills using the Claude Code slash command syntax:
