@@ -339,6 +339,17 @@ class TimestampTest(unittest.TestCase):
             poll.parse_ts("yesterday")
 
 
+# ── Exit code values ─────────────────────────────────────────────────────────
+
+
+class ExitCodeTest(unittest.TestCase):
+    def test_no_exit_code_collides_with_a_python_failure(self):
+        """Python exits 1 on an uncaught error and 2 on a script it cannot open."""
+        codes = {name: value for name, value in vars(poll).items() if name.startswith("EXIT_")}
+        self.assertTrue(codes)
+        self.assertFalse({1, 2} & set(codes.values()), codes)
+
+
 # ── Watch loop: exit codes via the injected transport and clock ──────────────
 
 

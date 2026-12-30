@@ -134,6 +134,7 @@ rm -f "<PRIMARY_REPO_LOCAL_PATH>/.state-tracking/code-review/tracking.json"
 >
 > "No new activity on any CR" is NOT an exit condition — it means authors haven't responded yet. Continue polling.
 > "One poll cycle completed" is NOT an exit condition. Keep polling.
+> A poll result that `../../shared/poll-wait.md` says to stop on always ends the loop.
 > If you exit this loop, you MUST announce: "Exiting feedback monitoring loop because: {reason}."
 
 After the sweep, monitor all CRs in the tracking list until each is resolved. The Phase 1 dedup logic (`<!-- claude-review -->` marker check) applies only to the sweep; Phase 2 uses `last_review_at` timestamps for activity detection.
@@ -144,7 +145,7 @@ After the sweep, monitor all CRs in the tracking list until each is resolved. Th
 3. Update `updated_at` = now and write the state file atomically
 4. If the file does not exist, write the current in-memory `tracked_crs` to disk immediately
 
-1. **Wait for activity** — one call per `../../shared/poll-wait.md` for the whole tracking list: `--watch cr-activity --ignore-self`, one `--cr <project_id>:<cr_id>` per tracked CR, `--token-env` = the token selected above, and `--fingerprint` = the tracked CRs' `last_fingerprint` values, comma-joined. If the token fell back to `API_TOKEN_ENV_VAR`, tell the user once: replies by that account will not wake the loop, only pushes and state changes. On exit `2`, re-invoke. On exit `0`, store each target's `fingerprint` entry in that CR's `last_fingerprint`, then for each CR in `changed`:
+1. **Wait for activity** — one call per `../../shared/poll-wait.md` for the whole tracking list: `--watch cr-activity --ignore-self`, one `--cr <project_id>:<cr_id>` per tracked CR, `--token-env` = the token selected above, and `--fingerprint` = the tracked CRs' `last_fingerprint` values, comma-joined. If the token fell back to `API_TOKEN_ENV_VAR`, tell the user once: replies by that account will not wake the loop, only pushes and state changes. On exit `5`, re-invoke. On exit `0`, store each target's `fingerprint` entry in that CR's `last_fingerprint`, then for each CR in `changed`:
    a. Fetch CR details via `GET_CR`
    b. **If `state` is `merged`:** Log the merge, remove from tracking list, and **persist the tracking list** (see the Tracking-list persistence rule above — deletes the state file if `tracked_crs` becomes empty)
    c. **If `state` is `closed`:** Log the closure, remove from tracking list, and **persist the tracking list** (per the Tracking-list persistence rule above)

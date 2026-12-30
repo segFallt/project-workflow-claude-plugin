@@ -42,21 +42,22 @@ Project owners and operators who configure a project with this plugin and run it
 14. `development` treats a pipeline as stuck when 20 minutes of waiting pass with no terminal status. It then follows its CI-stuck path and reports to the user.
 15. When the host rejects the token repeatedly, the wait stops and the skill tells the user. It does not retry unchanged.
 16. `python3` (standard library only) is a documented prerequisite. The README and the skills' Prerequisites document a permanent `permissions.allow` rule for the poll script, because the skill's own pre-approval lasts only for the turn that invokes it.
+17. When the poll script cannot run, the wait stops and the skill shows the user the error.
 
 ### Host-API reads
 
-17. A coordinator that needs a repository-host operation reads only the sections for that operation and the sections it depends on, not the whole host-API skill.
-18. A missing host-API file or section stops the run with a report.
+18. A coordinator that needs a repository-host operation reads only the sections for that operation and the sections it depends on, not the whole host-API skill.
+19. A missing host-API file or section stops the run with a report.
 
 ### Merging
 
-19. `development` merges a change request only on an explicit, unambiguous instruction naming that change request, given in reply to its readiness report. It never proposes a merge, and a general reply such as "proceed" is not consent.
-20. The readiness report states the change request's head commit. An explicit merge proceeds only if the pipeline succeeded, the host reports the change request mergeable, and the head still equals the reported one.
-21. `development` never approves change requests. That belongs to `code-review`.
+20. `development` merges a change request only on an explicit, unambiguous instruction naming that change request, given in reply to its readiness report. It never proposes a merge, and a general reply such as "proceed" is not consent.
+21. The readiness report states the change request's head commit. An explicit merge proceeds only if the pipeline succeeded, the host reports the change request mergeable, and the head still equals the reported one.
+22. `development` never approves change requests. That belongs to `code-review`.
 
 ### Verification
 
-22. Each cost lever is re-measured against the recorded baseline. The scenario a lever targets must come in below its reference band. `development` and `code-review` overall must stay within or below their band, or the excess is attributed to a resolved sub-agent tier. Run outcomes stay the same kind as the baseline's.
+23. Each cost lever is re-measured against the recorded baseline. The scenario a lever targets must come in below its reference band. `development` and `code-review` overall must stay within or below their band, or the excess is attributed to a resolved sub-agent tier. Run outcomes stay the same kind as the baseline's.
 
 ## Acceptance criteria
 
@@ -131,6 +132,17 @@ Feature: Cost-controlled skill execution
     Given the repository host repeatedly rejects the access token while the skill waits
     When the poll script gives up
     Then the skill stops waiting and tells the user the token was rejected
+
+  Scenario Outline: A poll script that cannot run stops the wait
+    Given <problem>
+    When the skill starts waiting
+    Then the skill stops waiting
+    And the user is shown the error
+
+    Examples:
+      | problem                                              |
+      | the poll script is missing from the path it is given |
+      | python3 is not installed                             |
 
   Scenario: The skill's own comments do not end a review wait
     Given the skill is waiting for review feedback on a change request
