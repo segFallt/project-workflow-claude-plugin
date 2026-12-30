@@ -152,6 +152,8 @@ Read all Markdown files in this directory as PRD inputs. See `SPEC-MANIFEST.md` 
 ```
 ## Agent Model Tiering
 
+> Applies to Claude Code only.
+
 | Sub-agent | Tier |
 |-----------|------|
 {one row per overridden key from user input: `| {key} | {tier} |`}

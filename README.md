@@ -100,7 +100,7 @@ The API reference skills (`pw-gitlab-api`, `pw-github-api`, `pw-gitea-api`) are 
 
 ### Sub-agent models
 
-Every sub-agent dispatch passes a model chosen by a fixed rule ([`shared/model-tiering.md`](shared/model-tiering.md)), never ad hoc. Defaults as of this release (`shared/model-tiering.md` is authoritative):
+On Claude Code, every sub-agent dispatch passes a model chosen by a fixed rule ([`shared/model-tiering.md`](shared/model-tiering.md)), never ad hoc. Defaults as of this release (`shared/model-tiering.md` is authoritative):
 
 | Sub-agent role | Keys | Default |
 |----------------|------|---------|
@@ -111,6 +111,33 @@ Every sub-agent dispatch passes a model chosen by a fixed rule ([`shared/model-t
 - **Project override:** list keys in the optional `## Agent Model Tiering` section of `PROJECT.md` (set up by `pw-init`) with `haiku`, `sonnet`, `opus` or `inherit`. An override is used as-is, without the cap. Unlisted keys keep the default; an invalid row is ignored with a warning.
 - **User setting:** when `CLAUDE_CODE_SUBAGENT_MODEL` is set (to anything but `inherit`), it takes precedence over the plugin defaults; only a `PROJECT.md` override still applies. `CLAUDE_CODE_SUBAGENT_MODEL_FORCE=1` overrides everything.
 - Delegations without a sub-agent prompt file (test writing and linting in the testing skills) never get a plugin-chosen model: they use `CLAUDE_CODE_SUBAGENT_MODEL` if set, else the session model.
+
+#### On OpenCode
+
+The tiers, `PROJECT.md § Agent Model Tiering` and the variables above do not apply. Set models with OpenCode's [agent settings](https://opencode.ai/docs/agents/). A skill dispatches the agent `pw-<role>` if you have defined it, where `<role>` is a key from the table above, and the built-in `general` agent otherwise. Delegations without a sub-agent prompt file always use `general`.
+
+```jsonc
+// opencode.json(c) in the project, or ~/.config/opencode/opencode.json(c) for all projects
+{
+  "agents": {
+    // every sub-agent dispatched as "general"
+    "general": { "model": "<provider>/<model>" },
+    // one role
+    "pw-code-exploration": {
+      "description": "Reads code for project-workflows skills",
+      "mode": "subagent",
+      "model": "<provider>/<model>",
+      // like "general", it may not ask the user questions
+      "permissions": [{ "action": "question", "resource": "*", "effect": "deny" }]
+    }
+  }
+}
+```
+
+- `mode` is required. Without it, OpenCode treats a new agent as a primary agent and does not offer it as a sub-agent, so skills use `general` instead.
+- Keep the `permissions` rule. Without it, a new agent may ask the user questions.
+- A sub-agent whose agent has no `model` runs on the session's model. That includes a `pw-<role>` agent: it does not take `general`'s model.
+- A project's config overrides your global config. If a project commits a model for an agent, your global setting for that agent has no effect in that project. Teams whose members use different providers should leave these settings out of the project's config.
 
 ## OpenCode V2
 

@@ -34,30 +34,31 @@ Project owners and operators who configure a project with this plugin and run it
 9. A value set in `PROJECT.md` is used as written and is not capped at the session model.
 10. If the user's `CLAUDE_CODE_SUBAGENT_MODEL` environment variable is set to a model other than `inherit`, the plugin does not pass a model, so the user's setting applies. A `PROJECT.md` value takes precedence over it. `CLAUDE_CODE_SUBAGENT_MODEL_FORCE=1` overrides everything, as the platform defines.
 11. A dispatch that has no tier key passes no model, so it uses `CLAUDE_CODE_SUBAGENT_MODEL` when that is set and the session model otherwise. A coordinator never picks a sub-agent model on its own.
+12. Requirements 1 to 11 apply to Claude Code only, and a section that `pw-init` fills in says so. On OpenCode, a dispatch uses the agent `pw-<key>` when the user has defined it and the built-in `general` agent otherwise, and never passes `model`. The user sets models in OpenCode's own agent settings. A sub-agent whose agent sets no model runs on the session's model.
 
 ### Waiting on CI and review activity
 
-12. `pw-development` and `pw-code-review` wait for pipeline or review changes with a bundled poll script, in foreground chunks of at most 540 seconds. They take a model turn per chunk, not per poll, and act only when the script reports a change.
-13. The poll script ignores activity by the identity that owns the token, so a skill's own comments do not wake it.
-14. `pw-development` treats a pipeline as stuck when 20 minutes of waiting pass with no terminal status. It then follows its CI-stuck path and reports to the user.
-15. When the host rejects the token repeatedly, the wait stops and the skill tells the user. It does not retry unchanged.
-16. `python3` (standard library only) is a documented prerequisite. The README and the skills' Prerequisites document a permanent `permissions.allow` rule for the poll script, because the skill's own pre-approval lasts only for the turn that invokes it.
-17. When the poll script cannot run, the wait stops and the skill shows the user the error.
+13. `pw-development` and `pw-code-review` wait for pipeline or review changes with a bundled poll script, in foreground chunks of at most 540 seconds. They take a model turn per chunk, not per poll, and act only when the script reports a change.
+14. The poll script ignores activity by the identity that owns the token, so a skill's own comments do not wake it.
+15. `pw-development` treats a pipeline as stuck when 20 minutes of waiting pass with no terminal status. It then follows its CI-stuck path and reports to the user.
+16. When the host rejects the token repeatedly, the wait stops and the skill tells the user. It does not retry unchanged.
+17. `python3` (standard library only) is a documented prerequisite. The README and the skills' Prerequisites document a permanent `permissions.allow` rule for the poll script, because the skill's own pre-approval lasts only for the turn that invokes it.
+18. When the poll script cannot run, the wait stops and the skill shows the user the error.
 
 ### Host-API reads
 
-18. A coordinator that needs a repository-host operation reads only the sections for that operation and the sections it depends on, not the whole host-API skill.
-19. A missing host-API file or section stops the run with a report.
+19. A coordinator that needs a repository-host operation reads only the sections for that operation and the sections it depends on, not the whole host-API skill.
+20. A missing host-API file or section stops the run with a report.
 
 ### Merging
 
-20. `pw-development` merges a change request only on an explicit, unambiguous instruction naming that change request, given in reply to its readiness report. It never proposes a merge, and a general reply such as "proceed" is not consent.
-21. The readiness report states the change request's head commit. An explicit merge proceeds only if the pipeline succeeded, the host reports the change request mergeable, and the head still equals the reported one.
-22. `pw-development` never approves change requests. That belongs to `pw-code-review`.
+21. `pw-development` merges a change request only on an explicit, unambiguous instruction naming that change request, given in reply to its readiness report. It never proposes a merge, and a general reply such as "proceed" is not consent.
+22. The readiness report states the change request's head commit. An explicit merge proceeds only if the pipeline succeeded, the host reports the change request mergeable, and the head still equals the reported one.
+23. `pw-development` never approves change requests. That belongs to `pw-code-review`.
 
 ### Verification
 
-23. Each cost lever is re-measured against the recorded baseline. The scenario a lever targets must come in below its reference band. `pw-development` and `pw-code-review` overall must stay within or below their band, or the excess is attributed to a resolved sub-agent tier. Run outcomes stay the same kind as the baseline's.
+24. Each cost lever is re-measured against the recorded baseline. The scenario a lever targets must come in below its reference band. `pw-development` and `pw-code-review` overall must stay within or below their band, or the excess is attributed to a resolved sub-agent tier. Run outcomes stay the same kind as the baseline's.
 
 ## Acceptance criteria
 
@@ -116,6 +117,17 @@ Feature: Cost-controlled skill execution
     And PROJECT.md configures a tier for the sub-agent
     When a coordinator dispatches that sub-agent
     Then the dispatch uses the tier configured in PROJECT.md
+
+  Scenario Outline: On OpenCode the user's agent settings choose the model
+    Given <settings>
+    When a skill dispatches code exploration on OpenCode
+    Then the sub-agent runs on <model>
+
+    Examples:
+      | settings                                        | model                       |
+      | a "pw-code-exploration" agent that sets a model | that model                  |
+      | a model set only for the "general" agent        | the model set for "general" |
+      | no agent settings                               | the session's model         |
 
   Scenario: Waiting on CI spends no model turn per poll
     Given a change request whose pipeline is still running
