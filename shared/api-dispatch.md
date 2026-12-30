@@ -1,10 +1,10 @@
 Read `.claude/project-config/PROJECT.md § Source Control` to determine the repository host: GitLab → `gitlab`, GitHub → `github`, Gitea → `gitea`. Then set:
 
 ```sh
-API_SKILL="<plugin root stated by the invoking skill>/skills/<host>-api/SKILL.md"
+API_SKILL="<plugin root stated by the invoking skill>/skills/pw-<host>-api/SKILL.md"
 ```
 
-Do not invoke `<host>-api` or read its SKILL.md whole. Extract only the sections below with Bash, and use **only** the operations the invoking skill declares (its "Operations used by this skill" list).
+Do not invoke `pw-<host>-api` or read its SKILL.md whole. Extract only the sections below with Bash, and use **only** the operations the invoking skill declares (its "Operations used by this skill" list).
 
 **Read set**
 

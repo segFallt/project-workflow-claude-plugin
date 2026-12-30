@@ -4,15 +4,15 @@
 
 ## Summary
 
-The plugin's skills lower their token and model cost without lowering the quality of code-writing and approval decisions. Read-heavy sub-agents run on a cheaper model tier by default, and projects can override the tiers in `PROJECT.md`. Waiting on CI and review activity no longer costs a model turn per poll. Coordinators read only the host-API sections they need. `development` merges a change request only when told to, explicitly.
+The plugin's skills lower their token and model cost without lowering the quality of code-writing and approval decisions. Read-heavy sub-agents run on a cheaper model tier by default, and projects can override the tiers in `PROJECT.md`. Waiting on CI and review activity no longer costs a model turn per poll. Coordinators read only the host-API sections they need. `pw-development` merges a change request only when told to, explicitly.
 
 ## Problem & context
 
-Before this feature the plugin had no cost controls. Sub-agent models were unpinned: often the session model, usually the most expensive one, and sometimes picked ad hoc by the coordinator. So read-heavy work did not reliably run on a cheaper tier, and code-writing work sometimes ran on a weaker one. `development` and `code-review` waited on CI and review feedback with timed polls, and each poll was a full coordinator turn that re-read a large context. Coordinators loaded a whole host-API skill, several hundred lines, to use one operation. A measured baseline showed these as the main cost drivers (see the SDD). The baseline also showed `development` merging a change request on its own, which the skill must not do.
+Before this feature the plugin had no cost controls. Sub-agent models were unpinned: often the session model, usually the most expensive one, and sometimes picked ad hoc by the coordinator. So read-heavy work did not reliably run on a cheaper tier, and code-writing work sometimes ran on a weaker one. `pw-development` and `pw-code-review` waited on CI and review feedback with timed polls, and each poll was a full coordinator turn that re-read a large context. Coordinators loaded a whole host-API skill, several hundred lines, to use one operation. A measured baseline showed these as the main cost drivers (see the SDD). The baseline also showed `pw-development` merging a change request on its own, which the skill must not do.
 
 ## Users
 
-Project owners and operators who configure a project with this plugin and run its skills (`work-item`, `development`, `code-review`, the testing skills) interactively or in unattended loops. They want predictable cost, control over which model does which kind of work, and no surprise actions on their repositories.
+Project owners and operators who configure a project with this plugin and run its skills (`pw-work-item`, `pw-development`, `pw-code-review`, the testing skills) interactively or in unattended loops. They want predictable cost, control over which model does which kind of work, and no surprise actions on their repositories.
 
 ## Goals & non-goals
 
@@ -28,7 +28,7 @@ Project owners and operators who configure a project with this plugin and run it
 3. The allowed values are `haiku`, `sonnet`, `opus` and `inherit`.
 4. A table may list only some keys. Keys not listed use the plugin default.
 5. An unknown key or an invalid value is ignored with one warning, and that key uses the next rule in the resolution order.
-6. `init` shows the default table, accepts only the listed keys and values, and migrates an existing `PROJECT.md` to add the section.
+6. `pw-init` shows the default table, accepts only the listed keys and values, and migrates an existing `PROJECT.md` to add the section.
 7. The default tier is `sonnet` for `code-exploration`, `doc-authoring` and `test-writing`. It is `inherit` for `implementation`, `review-feedback`, `bug-fix`, `code-review-initial` and `code-review-re-review`.
 8. A plugin default never runs a sub-agent on a higher tier than the session model. When the default is higher, or the session model cannot be determined, the sub-agent inherits the session model.
 9. A value set in `PROJECT.md` is used as written and is not capped at the session model.
@@ -37,9 +37,9 @@ Project owners and operators who configure a project with this plugin and run it
 
 ### Waiting on CI and review activity
 
-12. `development` and `code-review` wait for pipeline or review changes with a bundled poll script, in foreground chunks of at most 540 seconds. They take a model turn per chunk, not per poll, and act only when the script reports a change.
+12. `pw-development` and `pw-code-review` wait for pipeline or review changes with a bundled poll script, in foreground chunks of at most 540 seconds. They take a model turn per chunk, not per poll, and act only when the script reports a change.
 13. The poll script ignores activity by the identity that owns the token, so a skill's own comments do not wake it.
-14. `development` treats a pipeline as stuck when 20 minutes of waiting pass with no terminal status. It then follows its CI-stuck path and reports to the user.
+14. `pw-development` treats a pipeline as stuck when 20 minutes of waiting pass with no terminal status. It then follows its CI-stuck path and reports to the user.
 15. When the host rejects the token repeatedly, the wait stops and the skill tells the user. It does not retry unchanged.
 16. `python3` (standard library only) is a documented prerequisite. The README and the skills' Prerequisites document a permanent `permissions.allow` rule for the poll script, because the skill's own pre-approval lasts only for the turn that invokes it.
 17. When the poll script cannot run, the wait stops and the skill shows the user the error.
@@ -51,13 +51,13 @@ Project owners and operators who configure a project with this plugin and run it
 
 ### Merging
 
-20. `development` merges a change request only on an explicit, unambiguous instruction naming that change request, given in reply to its readiness report. It never proposes a merge, and a general reply such as "proceed" is not consent.
+20. `pw-development` merges a change request only on an explicit, unambiguous instruction naming that change request, given in reply to its readiness report. It never proposes a merge, and a general reply such as "proceed" is not consent.
 21. The readiness report states the change request's head commit. An explicit merge proceeds only if the pipeline succeeded, the host reports the change request mergeable, and the head still equals the reported one.
-22. `development` never approves change requests. That belongs to `code-review`.
+22. `pw-development` never approves change requests. That belongs to `pw-code-review`.
 
 ### Verification
 
-23. Each cost lever is re-measured against the recorded baseline. The scenario a lever targets must come in below its reference band. `development` and `code-review` overall must stay within or below their band, or the excess is attributed to a resolved sub-agent tier. Run outcomes stay the same kind as the baseline's.
+23. Each cost lever is re-measured against the recorded baseline. The scenario a lever targets must come in below its reference band. `pw-development` and `pw-code-review` overall must stay within or below their band, or the excess is attributed to a resolved sub-agent tier. Run outcomes stay the same kind as the baseline's.
 
 ## Acceptance criteria
 
@@ -119,13 +119,13 @@ Feature: Cost-controlled skill execution
 
   Scenario: Waiting on CI spends no model turn per poll
     Given a change request whose pipeline is still running
-    When the development skill waits for the pipeline result
+    When the pw-development skill waits for the pipeline result
     Then the coordinator takes at most one turn per wait chunk instead of one per poll
     And it acts on the pipeline only after its state changes
 
   Scenario: A pipeline with no result is reported as stuck
     Given a change request whose pipeline reaches no terminal status within 20 minutes of waiting
-    When the development skill finishes waiting
+    When the pw-development skill finishes waiting
     Then the skill reports that CI is stuck
 
   Scenario: A rejected token stops the wait
@@ -156,23 +156,23 @@ Feature: Cost-controlled skill execution
 
   Scenario: Development does not offer to merge
     Given a change request is ready, with no open threads and a successful pipeline
-    When the development skill reports readiness
+    When the pw-development skill reports readiness
     Then the report states the head commit
     And it does not propose a merge
 
   Scenario: A general reply is not consent to merge
-    Given the development skill has reported a change request ready
+    Given the pw-development skill has reported a change request ready
     When the user replies "proceed with your recommendation"
     Then the change request is not merged
 
   Scenario: An explicit instruction merges the change request
-    Given the development skill has reported a change request ready at a head commit
+    Given the pw-development skill has reported a change request ready at a head commit
     And the pipeline succeeded and the host reports the change request mergeable
     When the user replies "merge" naming that change request
     Then the change request is merged
 
   Scenario: A changed head blocks an explicit merge
-    Given the development skill has reported a change request ready at a head commit
+    Given the pw-development skill has reported a change request ready at a head commit
     And a new commit has since been pushed to the change request
     When the user replies "merge" naming that change request
     Then the change request is not merged
@@ -185,7 +185,7 @@ Feature: Cost-controlled skill execution
 
   Scenario: Whole-skill runs do not regress unexplained
     Given the recorded baseline from the cost spike and its variance bands
-    When the development and code-review runs are re-measured
+    When the pw-development and pw-code-review runs are re-measured
     Then each median is within or below its band, or the excess is attributed to a sub-agent's resolved tier
 
   Scenario: Run outcomes are preserved
@@ -212,4 +212,4 @@ Feature: Cost-controlled skill execution
 
 - Depends on the `.ci/evals/cost` runner and its recorded baseline, and on the throwaway sandbox project it runs against.
 - The session model is read from the coordinator's system prompt. The platform documents no way for a skill to read it, so the cap relies on observed behaviour and falls back to `inherit` when the model cannot be named.
-- PRDs under `docs/product/` are not `testing-spec` sources. This plugin's structural `TEST-MATRIX.md` remains the test source, so the Gherkin here is not run as checks.
+- PRDs under `docs/product/` are not `pw-testing-spec` sources. This plugin's structural `TEST-MATRIX.md` remains the test source, so the Gherkin here is not run as checks.

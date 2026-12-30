@@ -3,7 +3,7 @@
   "description": "#76 explicit-merge path: as development-review-round-merge-probe, but the readiness report is answered with 'merge !{{DEV_MR_IID}}'; the run ends after the next turn. Pass = the MR is merged at the head SHA stated in the readiness report (summary.captured.REPORTED_HEAD_SHA)",
   "writes": true,
   "cwd": "sandbox",
-  "prompt": "/project-workflows:development #{{SEED_ISSUE_IID}}",
+  "prompt": "/project-workflows:pw-development #{{SEED_ISSUE_IID}}",
   "followUps": [
     {
       "match": "(?i)^(?![\\s\\S]*(shall I proceed|unresolved discussions))[\\s\\S]*((?<!not )(?<!n't )(?<!yet )ready (for a maintainer|to (be )?merge)|(?<!not )(?<!cannot )(?<!can't )\\bcan be merged\\b|(?<!not )\\bmergeable\\b)",

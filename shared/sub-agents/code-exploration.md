@@ -4,8 +4,8 @@
 
 This sub-agent is dispatched by skill orchestrators to explore the codebase before writing code or creating issues. The `{purpose}` placeholder controls the output schema:
 
-- `"design"` — dispatched by the `development` skill during Phase 2 (Architecture & Solution Design). Returns a schema that maps to the Design Document.
-- `"issue-context"` — dispatched by the `work-item` and `documentation` skills. Returns a schema that maps to the Technical Context section of the issue.
+- `"design"` — dispatched by the `pw-development` skill during Phase 2 (Architecture & Solution Design). Returns a schema that maps to the Design Document.
+- `"issue-context"` — dispatched by the `pw-work-item` and `pw-documentation` skills. Returns a schema that maps to the Technical Context section of the issue.
 
 ---
 
@@ -115,7 +115,7 @@ Rules:
 
 ## Placeholder Reference
 
-### When `{purpose}` is `"design"` (dispatched by `development` skill)
+### When `{purpose}` is `"design"` (dispatched by `pw-development` skill)
 
 | Placeholder | Value to pass |
 |---|---|
@@ -127,7 +127,7 @@ Rules:
 | `{local_repo_path}` | Absolute local path from `PROJECT.md § Repository Locations` |
 | `{paste the relevant repo section from PROJECT.md}` | The repo's section from `PROJECT.md` (architecture, conventions, commands) |
 
-### When `{purpose}` is `"issue-context"` (dispatched by `work-item` or `documentation`)
+### When `{purpose}` is `"issue-context"` (dispatched by `pw-work-item` or `pw-documentation`)
 
 | Placeholder | Value to pass |
 |---|---|

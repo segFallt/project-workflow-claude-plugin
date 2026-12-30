@@ -1,4 +1,4 @@
-<!-- pw-version: 1.6.0 -->
+<!-- pw-version: 1.7.0 -->
 # agent-sandbox — Project Reference
 
 > **Purpose:** This file provides the AI coding agent with the information needed to navigate, understand, and modify the project codebase. It is the central configuration that all action prompts reference at runtime via `PROJECT.md § Section Name` patterns.
@@ -35,7 +35,7 @@ REVIEW_TOKEN_ENV_VAR=<review bot token — used only by code review skill>
 
 > **Review token:** The code review skill uses `REVIEW_TOKEN_ENV_VAR` instead of the general token. See the review skill's Environment Setup for loading instructions.
 
-Once configured, action skills read the `gitlab-api` reference section-by-section per the plugin's `shared/api-dispatch.md`. **The `project-workflows` plugin ships a host-API reference for each supported host (`gitlab-api`, `github-api`, `gitea-api`), also invocable directly.** Do not edit them; they document the standardized operation names used by the action skills.
+Once configured, action skills read the `pw-gitlab-api` reference section-by-section per the plugin's `shared/api-dispatch.md`. **The `project-workflows` plugin ships a host-API reference for each supported host (`pw-gitlab-api`, `pw-github-api`, `pw-gitea-api`), also invocable directly.** Do not edit them; they document the standardized operation names used by the action skills.
 
 ---
 
@@ -56,7 +56,7 @@ Single repository — no cross-repo build order.
 ## Container Registry
 
 <!-- not-configured -->
-> This section has not been configured yet. Run `/project-workflows:init` to set it up.
+> This section has not been configured yet. Run the `pw-init` skill to set it up.
 
 ---
 
@@ -103,7 +103,7 @@ test
 ## Cross-Cutting Concerns
 
 <!-- not-configured -->
-> This section has not been configured yet. Run `/project-workflows:init` to set it up.
+> This section has not been configured yet. Run the `pw-init` skill to set it up.
 
 ---
 
@@ -124,7 +124,7 @@ test
 ### PRD Files
 
 <!-- not-configured -->
-> This section has not been configured yet. Run `/project-workflows:init` to set it up.
+> This section has not been configured yet. Run the `pw-init` skill to set it up.
 
 ---
 
@@ -147,21 +147,21 @@ Issue bodies use the sections Feature (or Bug), Acceptance Criteria (Gherkin), a
 ## Agent Model Tiering
 
 <!-- not-configured -->
-> This section has not been configured yet. Run `/project-workflows:init` to set it up.
+> This section has not been configured yet. Run the `pw-init` skill to set it up.
 
 ---
 
 ## API Endpoints
 
 <!-- not-configured -->
-> This section has not been configured yet. Run `/project-workflows:init` to set it up.
+> This section has not been configured yet. Run the `pw-init` skill to set it up.
 
 ---
 
 ## Database Schema
 
 <!-- not-configured -->
-> This section has not been configured yet. Run `/project-workflows:init` to set it up.
+> This section has not been configured yet. Run the `pw-init` skill to set it up.
 
 ---
 
@@ -194,18 +194,18 @@ git -C /home/vscode/cost-eval/agent-sandbox worktree remove /home/vscode/cost-ev
 ## Local Development
 
 <!-- not-configured -->
-> This section has not been configured yet. Run `/project-workflows:init` to set it up.
+> This section has not been configured yet. Run the `pw-init` skill to set it up.
 
 ---
 
 ## Design Documentation
 
 <!-- not-configured -->
-> This section has not been configured yet. Run `/project-workflows:init` to set it up.
+> This section has not been configured yet. Run the `pw-init` skill to set it up.
 
 ---
 
 ## Git Tags
 
 <!-- not-configured -->
-> This section has not been configured yet. Run `/project-workflows:init` to set it up.
+> This section has not been configured yet. Run the `pw-init` skill to set it up.

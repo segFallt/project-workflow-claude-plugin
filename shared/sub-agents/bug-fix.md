@@ -2,7 +2,7 @@
 
 ## Purpose
 
-This sub-agent is dispatched by the testing orchestrator (the `testing-static` and `testing-spec` skills) during Phase 3: Bug Triage & Fix Cycle. When a failing check has been diagnosed and the user has approved the proposed fix approach, the orchestrator dispatches this sub-agent to implement the fix in a dedicated git worktree.
+This sub-agent is dispatched by the testing orchestrator (the `pw-testing-static` and `pw-testing-spec` skills) during Phase 3: Bug Triage & Fix Cycle. When a failing check has been diagnosed and the user has approved the proposed fix approach, the orchestrator dispatches this sub-agent to implement the fix in a dedicated git worktree.
 
 The sub-agent handles all code and config changes, runs lint and tests, then returns control to the orchestrator which validates the fix and creates the change request.
 

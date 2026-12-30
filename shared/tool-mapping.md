@@ -17,6 +17,6 @@ Skills name actions. This file says how your agent tool performs them.
 | Ask the user | `AskUserQuestion`: at most four questions per call and four options per question; split a longer list across questions | `question` |
 | Run one long command | `Bash` in the foreground with `timeout: 600000`. Never `run_in_background`, `Monitor` or `sleep` loops | `shell` with `timeout: 600000`, its 600-second maximum. The default is 120 seconds, and a command that reaches its limit moves to the background. Never set `background` or use `sleep` loops |
 | Load another skill | `Skill` | `skill`, by `id` |
-| Repeat a skill on a timer | `/loop`, e.g. `/loop 2m /project-workflows:code-review` | `/automation`, e.g. `/automation every 2 minutes, run the code-review skill` |
+| Repeat a skill on a timer | `/loop`, e.g. `/loop 2m /project-workflows:pw-code-review` | `/automation`, e.g. `/automation every 2 minutes, run the pw-code-review skill` |
 
 Checked against Claude Code 2.1.358 and OpenCode 2.7.0.

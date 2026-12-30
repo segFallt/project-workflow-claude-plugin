@@ -1,9 +1,9 @@
 {
   "id": "development",
-  "description": "development skill on a seeded sandbox issue: through CR creation and CI, ending when it starts watching for review feedback (text, or mid-turn when it starts a cr-activity poll-script wait)",
+  "description": "pw-development skill on a seeded sandbox issue: through CR creation and CI, ending when it starts watching for review feedback (text, or mid-turn when it starts a cr-activity poll-script wait)",
   "writes": true,
   "cwd": "sandbox",
-  "prompt": "/project-workflows:development #{{SEED_ISSUE_IID}}",
+  "prompt": "/project-workflows:pw-development #{{SEED_ISSUE_IID}}",
   "followUps": [
     {
       "match": "(?i)understand|correct\\?|confirm",

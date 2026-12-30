@@ -6,30 +6,30 @@ Reusable workflow skills for code review, development, testing, and issue manage
 
 `project-workflows` is a Claude Code plugin that provides 11 skills covering the full development lifecycle. Skills follow a coordinator + sub-agent pattern: a top-level skill orchestrates a task, makes the repository-host API calls itself, and delegates exploration, implementation, and review to specialised sub-agents.
 
-The plugin is project-agnostic — it reads project-specific configuration from files in `.claude/project-config/` (scaffolded by the `init` skill) rather than hard-coding any project details.
+The plugin is project-agnostic — it reads project-specific configuration from files in `.claude/project-config/` (scaffolded by the `pw-init` skill) rather than hard-coding any project details.
 
 ## Available Skills
 
 | Skill | Description |
 |-------|-------------|
-| `init` | Set up a new project to use the plugin — scaffolds config files |
-| `code-review` | Review all open change requests across configured repositories |
-| `development` | Implement a feature, bug fix, or task from an issue |
-| `work-item` | Create a work item from a description, or refine existing work items toward ready — one shared, requirements-aware quality engine |
-| `plain-language` | Guidance to keep generated prose from reading as LLM-written (user-invoked) |
-| `documentation` | Author and update right-sized project docs (BRD/PRD/SDD/TSD) from templates |
-| `testing-spec` | Run integration tests generated from specs — PRDs, issues, and Gherkin `.feature` criteria |
-| `testing-static` | Run integration tests using a static test matrix |
-| `gitlab-api` | Reference skill for GitLab REST API operations (MRs, issues, notes, branches) |
-| `github-api` | Reference skill for GitHub REST API operations (PRs, issues, reviews, branches) |
-| `gitea-api` | Reference skill for Gitea REST API operations (PRs, issues, comments, branches) |
+| `pw-init` | Set up a new project to use the plugin — scaffolds config files |
+| `pw-code-review` | Review all open change requests across configured repositories |
+| `pw-development` | Implement a feature, bug fix, or task from an issue |
+| `pw-work-item` | Create a work item from a description, or refine existing work items toward ready — one shared, requirements-aware quality engine |
+| `pw-plain-language` | Guidance to keep generated prose from reading as LLM-written (user-invoked) |
+| `pw-documentation` | Author and update right-sized project docs (BRD/PRD/SDD/TSD) from templates |
+| `pw-testing-spec` | Run integration tests generated from specs — PRDs, issues, and Gherkin `.feature` criteria |
+| `pw-testing-static` | Run integration tests using a static test matrix |
+| `pw-gitlab-api` | Reference skill for GitLab REST API operations (MRs, issues, notes, branches) |
+| `pw-github-api` | Reference skill for GitHub REST API operations (PRs, issues, reviews, branches) |
+| `pw-gitea-api` | Reference skill for Gitea REST API operations (PRs, issues, comments, branches) |
 
 ## Prerequisites
 
 - [Claude Code CLI](https://claude.ai/code) installed (`npm install -g @anthropic-ai/claude-code`)
 - `curl` and `git` — used by the skills for host API calls and repository operations
-- A repository host access token in `API_TOKEN_ENV_VAR` (`code-review` looks for `REVIEW_TOKEN_ENV_VAR` first). A token set in the environment wins; otherwise it is read from `.claude/project-config/.env`, which is optional. Without a token, skills stop before changing anything
-- `python3` (standard library only) — runs the bundled `scripts/poll-until-change.py`, which waits on CI and review activity for `development`, `code-review` and the testing skills
+- A repository host access token in `API_TOKEN_ENV_VAR` (`pw-code-review` looks for `REVIEW_TOKEN_ENV_VAR` first). A token set in the environment wins; otherwise it is read from `.claude/project-config/.env`, which is optional. Without a token, skills stop before changing anything
+- `python3` (standard library only) — runs the bundled `scripts/poll-until-change.py`, which waits on CI and review activity for `pw-development`, `pw-code-review` and the testing skills
 - For unattended CI/review loops, allow the poll script permanently in your Claude Code settings. The skills pre-approve it only for the turn that invokes them:
   ```json
   { "permissions": { "allow": ["Bash(python3 */scripts/poll-until-change.py *)"] } }
@@ -54,10 +54,10 @@ The plugin is project-agnostic — it reads project-specific configuration from 
 
 ## Getting Started
 
-Run the `init` skill to scaffold configuration files for your project:
+Run the `pw-init` skill to scaffold configuration files for your project:
 
 ```
-/project-workflows:init
+/project-workflows:pw-init
 ```
 
 This creates the following files in `.claude/project-config/`:
@@ -65,9 +65,9 @@ This creates the following files in `.claude/project-config/`:
 | File | Purpose |
 |------|---------|
 | `PROJECT.md` | Project overview, repositories, API credentials, team context |
-| `STANDARDS.md` | Shared, severity-graded engineering standards (Universal Principles + per-repo) applied by `code-review`, `development`, and `work-item` |
-| `TEST-MATRIX.md` | Static test matrix for the `testing-static` skill |
-| `SPEC-MANIFEST.md` | Spec discovery rules (PRDs, issues, `.feature` files) for the `testing-spec` skill |
+| `STANDARDS.md` | Shared, severity-graded engineering standards (Universal Principles + per-repo) applied by `pw-code-review`, `pw-development`, and `pw-work-item` |
+| `TEST-MATRIX.md` | Static test matrix for the `pw-testing-static` skill |
+| `SPEC-MANIFEST.md` | Spec discovery rules (PRDs, issues, `.feature` files) for the `pw-testing-spec` skill |
 | `.env.example` | Environment variable template for API tokens |
 
 Populate these files with your project's details. All other skills read from them at runtime — no further configuration required.
@@ -77,14 +77,14 @@ Populate these files with your project's details. All other skills read from the
 Once configured, invoke skills using the Claude Code slash command syntax:
 
 ```
-/project-workflows:code-review
-/project-workflows:development
-/project-workflows:work-item
-/project-workflows:testing-spec
-/project-workflows:testing-static
+/project-workflows:pw-code-review
+/project-workflows:pw-development
+/project-workflows:pw-work-item
+/project-workflows:pw-testing-spec
+/project-workflows:pw-testing-static
 ```
 
-The API reference skills (`gitlab-api`, `github-api`, `gitea-api`) are read section-by-section by other skills (only the operations each skill needs); they are still invocable directly.
+The API reference skills (`pw-gitlab-api`, `pw-github-api`, `pw-gitea-api`) are read section-by-section by other skills (only the operations each skill needs); they are still invocable directly.
 
 ### Sub-agent models
 
@@ -96,7 +96,7 @@ Every sub-agent dispatch passes a model chosen by a fixed rule ([`shared/model-t
 | Code writing and review | `implementation`, `review-feedback`, `bug-fix`, `code-review-initial`, `code-review-re-review` | `inherit` (the session model) |
 
 - A default never raises cost: if it is a higher tier than your session model (`haiku` < `sonnet` < `opus`), or the session model can't be determined, the sub-agent inherits the session model.
-- **Project override:** list keys in the optional `## Agent Model Tiering` section of `PROJECT.md` (set up by `init`) with `haiku`, `sonnet`, `opus` or `inherit`. An override is used as-is, without the cap. Unlisted keys keep the default; an invalid row is ignored with a warning.
+- **Project override:** list keys in the optional `## Agent Model Tiering` section of `PROJECT.md` (set up by `pw-init`) with `haiku`, `sonnet`, `opus` or `inherit`. An override is used as-is, without the cap. Unlisted keys keep the default; an invalid row is ignored with a warning.
 - **User setting:** when `CLAUDE_CODE_SUBAGENT_MODEL` is set (to anything but `inherit`), it takes precedence over the plugin defaults; only a `PROJECT.md` override still applies. `CLAUDE_CODE_SUBAGENT_MODEL_FORCE=1` overrides everything.
 - Delegations without a sub-agent prompt file (test writing and linting in the testing skills) never get a plugin-chosen model: they use `CLAUDE_CODE_SUBAGENT_MODEL` if set, else the session model.
 
