@@ -151,7 +151,7 @@ Ask the user which additional PROJECT.md sections to fill in now (they can add t
 
 > **Routing & work items:**
 > - Domain Concepts (terminology definitions, signal-to-repo routing) — needed for `pw-work-item` skill routing
-> - Work Item Conventions (hierarchy & typing, lifecycle & status, comment & body conventions) — optional guidance for the `pw-work-item` skill
+> - Work Item Conventions (hierarchy & typing, lifecycle & status, comment & body conventions) — optional guidance for the `pw-work-item` and `pw-development` skills
 > - Agent Model Tiering (Claude Code only: override the plugin's default sub-agent model tiers)
 >
 > **Service & docs:**

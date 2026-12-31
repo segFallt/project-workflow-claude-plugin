@@ -111,7 +111,7 @@ Read `../../shared/testing-error-handling.md`. Additional:
 
 ## Sub-Agent Delegation
 
-Delegate code/config fixes, test writing, and linting to sub-agents; do Docker operations, diagnosis, host API calls, and test execution directly. To dispatch a fix: create a worktree per `../../shared/worktree-setup.md` (branch `fix/{check_id}-{short_description}`), then read `../../shared/sub-agents/bug-fix.md` and dispatch a sub-agent with it, passing the check ID, **Spec Source**, service, symptom, root cause, logs, fix instructions, and the worktree path. Pass `model` per `../../shared/model-tiering.md`: the fix dispatch uses key `bug-fix`; test-writing and linting dispatches have no key, so omit `model`. Every dispatch gets the full path of `<CONFIG_DIR>`: as `{config_dir}` in a prompt file, and stated in the dispatch for test writing and linting, which have none.
+Delegate code/config fixes, test writing, and linting to sub-agents; do Docker operations, diagnosis, host API calls, and test execution directly. To dispatch a fix: create a worktree per `../../shared/worktree-setup.md` (branch `fix/{check_id}-{short_description}`), then read `../../shared/sub-agents/bug-fix.md` and dispatch a sub-agent with it, passing the check ID, **Spec Source**, service, symptom, root cause, logs, fix instructions, and the worktree path. Pass `model` per `../../shared/model-tiering.md`: the fix dispatch uses key `bug-fix`; test-writing and linting dispatches have no key, so omit `model`. Every dispatch gets the full path of `<CONFIG_DIR>`: as `{config_dir}` in a prompt file. Test writing and linting have none: their dispatch states the path and gives the commands of the repository.
 
 ---
 

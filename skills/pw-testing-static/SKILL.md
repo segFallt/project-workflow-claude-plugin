@@ -106,7 +106,7 @@ Read `../../shared/testing-error-handling.md`.
 | Linting and formatting | Health checks and verification |
 | | Test execution |
 
-Pass `model` per `../../shared/model-tiering.md`: the bug-fix dispatch below uses key `bug-fix`; test-writing and linting dispatches have no key, so omit `model`. Every dispatch gets the full path of `<CONFIG_DIR>`: as `{config_dir}` in a prompt file, and stated in the dispatch for test writing and linting, which have none.
+Pass `model` per `../../shared/model-tiering.md`: the bug-fix dispatch below uses key `bug-fix`; test-writing and linting dispatches have no key, so omit `model`. Every dispatch gets the full path of `<CONFIG_DIR>`: as `{config_dir}` in a prompt file. Test writing and linting have none: their dispatch states the path and gives the commands of the repository.
 
 ### Dispatching the Bug-Fix Sub-Agent
 

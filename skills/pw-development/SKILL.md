@@ -95,7 +95,7 @@ If that is not a full path, the plugin root is the folder two levels above this 
 ### Phase 2: Architecture & Solution Design
 
 1. **Delegate code exploration** — read `../../shared/sub-agents/code-exploration.md` and dispatch a sub-agent with it, substituting `{purpose}` with `"design"`, to map out the files, functions, and patterns relevant to this change
-2. **Identify all artefacts that need to change:**
+2. **Identify all artefacts that need to change** (where the design touches them, read `PROJECT.md § Cross-Cutting Concerns`, `§ API Endpoints` and `§ Database Schema`):
    - Source code files (handlers, services, models, etc.)
    - Test files (unit and integration)
    - Database migrations (if schema changes)
@@ -147,6 +147,8 @@ git -C <WORKTREE_PATH> log --oneline --after="<created_at>"
 - List open CRs via `LIST_OPEN_CRS` and match the CR whose source branch is the issue branch
 - If a CR exists: populate `cr.*` fields in the state file, set `phase=5`, and jump to Phase 5
 - If no CR exists: proceed with CR creation below
+
+Follow `PROJECT.md § Work Item Conventions` for the change request and the comment on the issue.
 
 1. **Push the branch** with the single-command form from `../../shared/worktree-setup.md` (`PUSH_URL` defined in the same command as the push). Do NOT use `git push origin`:
    ```bash
