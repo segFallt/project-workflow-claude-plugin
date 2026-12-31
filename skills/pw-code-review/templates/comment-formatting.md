@@ -62,9 +62,9 @@ Severity emojis: 🚨 critical, ⚠️ warning, 💡 suggestion
 
 ### Re-Review Inline Comment Resolution
 
-On re-review rounds (Phase 2), manage prior inline threads:
+On re-review rounds (Phase 2), manage prior inline threads. Resolve or reply only in a thread that a reviewer agent started (`SKILL.md` Phase 2 step 4e), and leave every other thread alone:
 - **Resolved issues:** If a prior `critical`/`warning`/`suggestion` inline thread is now addressed by the author, resolve the thread via `RESOLVE_CR_THREAD`
-- **Persisting issues:** Reply to the mapped prior thread via `REPLY_TO_CR_THREAD` (from the sub-agent's `threads_to_reply`) rather than opening a duplicate thread. Fallback to a new inline comment when the line has moved far enough that the finding no longer maps to a prior thread, or when the host has no threaded-reply endpoint (Gitea below 1.27 — see the pw-gitea-api SKILL.md `§ REPLY_TO_CR_THREAD`). Never error.
+- **Persisting issues:** Reply to the mapped prior thread via `REPLY_TO_CR_THREAD` (from the sub-agent's `threads_to_reply`) rather than opening a duplicate thread. Fallback to a new inline comment when the line has moved far enough that the finding no longer maps to a prior thread, when a reviewer agent did not start the thread, or when the host has no threaded-reply endpoint (Gitea below 1.27 — see the pw-gitea-api SKILL.md `§ REPLY_TO_CR_THREAD`). Never error.
 - **New issues:** Post new inline comments as normal
 
 > **Capability gating:** reply needs GitLab/GitHub or Gitea ≥ 1.27; resolve needs GitLab/GitHub or Gitea ≥ 1.26. Below those versions, fall back (new inline comment / skip resolve) — never error.
