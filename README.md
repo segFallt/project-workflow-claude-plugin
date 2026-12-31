@@ -54,6 +54,8 @@ For OpenCode installation, updating and usage, see [OpenCode V2](#opencode-v2).
 - A resolved thread ends a wait on GitLab and Gitea. GitHub's REST API does not report it, so it does not end one there.
 - A comment that quotes a marker still counts. A comment that starts with a marker is taken for that skill's own.
 
+The [review collaboration PRD](docs/product/review-collaboration.md) describes who reacts to whom, what the agents leave alone and what differs between hosts.
+
 ## Installation
 
 1. Register the marketplace directly from the git repository:
