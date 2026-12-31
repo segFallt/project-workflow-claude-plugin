@@ -20,7 +20,6 @@ Dispatch the **Shared Prompt Template** in `./_common.md`, substituting the shar
   - `- Always include at least one "praise" finding — highlight something done well`
 - `{additional rules (post)}`:
   - `- Do NOT flag style preferences that aren't in the criteria`
-  - ``- If a linked issue is provided, verify that the diff addresses the requirements described in the issue. If the CR does not fully address the issue, add a "warning" finding with `"file": null` explaining what requirement appears to be missing or incomplete``
 
 ---
 
