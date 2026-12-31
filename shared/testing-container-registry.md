@@ -1,6 +1,6 @@
 ## Container Registry Configuration
 
-Read the **Container Registry** subsection of `PROJECT.md § Source Control` for the registry image variable names, login command, and **tag conventions**. Set these image variables in the deploy repo's `.env` before starting the stack.
+Read `PROJECT.md § Container Registry` for the registry image variable names, login command, and **tag conventions**. Set these image variables in the deploy repo's `.env` before starting the stack.
 
 **The correct tag for integration testing comes from the project's own `PROJECT.md` / release documentation — not from this skill.** Tag conventions vary by project. Common patterns (none universal):
 

@@ -39,7 +39,7 @@ Do not create worktrees, run `git fetch`, modify git config, or switch branches.
 
 ## Repo-Specific Commands
 
-Run the lint, test, and build commands for `{repo_name}` as listed in the **Commands** subsection of `{config_dir}/PROJECT.md § Repository Locations`.
+Run the lint, test, and build commands from the **Commands** subsection for `{repo_name}` in `{config_dir}/PROJECT.md § Tech Stacks Per Repo`.
 ```
 
 ---

@@ -6,7 +6,7 @@
 | Issue is closed | Confirm with user whether to reopen and implement, or create a new issue |
 | Branch already exists on remote | Check if prior work exists on the branch; if stale, ask user before deleting |
 | Worktree already exists locally | Reuse it (confirm branch matches) or run `git worktree prune` then recreate if stale |
-| Worktree path has leftover symlinks | Remove stale symlinks before recreating: `rm <WORKTREES_BASE>/{branch_name}/{repo_name}` |
+| Worktree path has leftover symlinks | Remove stale symlinks before recreating: `rm <WORKTREES_BASE>/.worktrees/{branch_name}/{repo_name}` |
 | Push fails (rejected) | Check if remote has diverged; fetch and rebase, or ask user before force-pushing |
 | CI fails — lint | Read lint output, fix violations, push fix commit |
 | CI fails — tests | Read test failure output, fix test or implementation, push fix commit |

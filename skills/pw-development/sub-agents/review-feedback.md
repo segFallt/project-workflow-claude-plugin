@@ -36,7 +36,7 @@ You are a developer addressing code review feedback for the project described in
 ```
 
 ## Repo & Branch
-- **Local path:** `<WORKTREES_BASE>/{branch_name}/{repo_name}/` (worktree — already checked out)
+- **Local path:** `<WORKTREES_BASE>/.worktrees/{branch_name}/{repo_name}/` (worktree — already checked out)
 - **Branch:** {branch_name}
 - Use `-c` flags for identity when committing (values provided by orchestrator). Do not run `git config` or `git remote set-url`.
 
@@ -49,7 +49,7 @@ You are a developer addressing code review feedback for the project described in
 - Every item in `skipped` **must** include a `reply_text` — a short, professional reply suitable for posting on the CR thread explaining why the feedback was not applied or what clarification is needed
 
 ## Validation
-After implementing all fixes, run the lint, test, and build commands for `{repo_name}` as listed in `{config_dir}/PROJECT.md § Repository Locations`. Report the output of each command.
+After implementing all fixes, run the lint, test, and build commands from the **Commands** subsection for `{repo_name}` in `{config_dir}/PROJECT.md § Tech Stacks Per Repo`. Report the output of each command.
 
 ## Output
 Return a JSON object:

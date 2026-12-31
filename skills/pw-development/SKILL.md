@@ -72,7 +72,7 @@ If that is not a full path, the plugin root is the folder two levels above this 
 2. **Fetch the issue** via `GET_ISSUE`
 3. **Fetch issue comments** via `LIST_ISSUE_COMMENTS` to capture any prior discussion or decisions
 4. **Scan for existing state file** — after fetching the issue, read `../../shared/state-tracking.md` for the full state pattern, then:
-   - Scan all files in `<PRIMARY_REPO_LOCAL_PATH>/.state-tracking/development/` (if the directory exists)
+   - Scan all files in `<PROJECT_ROOT>/.state-tracking/development/` (if the directory exists)
    - For each `.json` file found, read it via Python 3 and check if `issue.id` matches the current issue's ID
    - **If a matching non-stale file is found:** Present to the user:
      > "Found an existing state file for issue #{issue_id} (branch: `{branch}`, phase: {phase}, last updated: {updated_at}). Resume from where we left off, restart from scratch, or cancel?"
@@ -106,7 +106,7 @@ If that is not a full path, the plugin root is the folder two levels above this 
 4. **Draft a Design Document** (template: `./templates/design-document.md`) — where `<CONFIG_DIR>/STANDARDS.md` is present, actively apply its principles (Universal Principles + the affected repo's section; consider every row, ignore `Severity`): reflect the applicable ones in the **Approach** and **Risks**, and carry them into Phase 3 as implementation requirements passed to the implementation sub-agents. Skip gracefully when `STANDARDS.md` is absent.
 5. **Present the design to the user** and wait for approval before writing any code
 6. **Write initial state file** — after the user approves the design, write the state file using the atomic write pattern from `../../shared/state-tracking.md`:
-   - Path: `<PRIMARY_REPO_LOCAL_PATH>/.state-tracking/development/{branch-slug}.json`
+   - Path: `<PROJECT_ROOT>/.state-tracking/development/{branch-slug}.json`
    - Set `phase=2`, `design_document_md` = the full approved design document text, `user_confirmations` with `design_approved` gate
    - The `cr` field is `null` at this point; `worktrees` map is populated once worktrees are created in Phase 3
 
@@ -128,7 +128,7 @@ git -C <WORKTREE_PATH> log --oneline --after="<created_at>"
    - One sub-agent per repo is the recommended unit of delegation
    - For large changes within a single repo, split by layer (e.g., separate sub-agents for model changes vs. handler changes)
 4. **After each sub-agent completes**, run lint and tests directly:
-   - See the **Commands** subsection for each repo in `PROJECT.md § Repository Locations`
+   - See the **Commands** subsection for each repo in `PROJECT.md § Tech Stacks Per Repo`
 5. **If test writing is complex** (many test cases, significant integration test setup, or the acceptance criteria map to a large number of distinct cases), read `./sub-agents/test-writing.md` and dispatch a sub-agent with it. **You** derive the concrete test cases from the issue's acceptance criteria first — where these are Gherkin, translate each `Scenario`'s `Given/When/Then` into specific test cases (citing the source scenario) and pass those as the `{specific test cases}`. The test-writing sub-agent receives derived cases; it does not parse Gherkin itself.
 6. **Fix any lint or test failures** — if a failure is non-trivial, delegate the fix to an implementation sub-agent with the error context
 7. **Commit incrementally** as each logical unit is complete:
@@ -244,7 +244,7 @@ When each script chunk exits: read the state file, reconcile the loop's pointers
    d. Fetch CR changes via `GET_CR_DIFF` (paginate through all pages) to provide diff context to the sub-agent
    e. Read `./sub-agents/review-feedback.md` and dispatch a sub-agent with it, passing every discussion that was presented (resolved ones too; on GitHub and Gitea also the presented general comments and review texts), the diff, the worktree path, and the original Design Document
    f. After the sub-agent completes, run lint and tests locally in the worktree:
-      - See the **Commands** subsection for each repo in `PROJECT.md § Repository Locations`
+      - See the **Commands** subsection for each repo in `PROJECT.md § Tech Stacks Per Repo`
       - If lint/tests fail, fix before pushing (delegate to implementation sub-agent if non-trivial)
    g. Commit the changes:
       ```bash
@@ -284,7 +284,7 @@ This phase runs when the CR reaches a terminal state (merged, closed, or user st
 
 2. **Delete the state file:**
    ```bash
-   rm -f "<PRIMARY_REPO_LOCAL_PATH>/.state-tracking/development/{branch-slug}.json"
+   rm -f "<PROJECT_ROOT>/.state-tracking/development/{branch-slug}.json"
    ```
 
 3. **Present a final status report** to the user:

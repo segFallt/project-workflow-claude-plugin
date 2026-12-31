@@ -6,10 +6,10 @@ This directive documents the shared state persistence pattern used by the `pw-de
 
 ### Base Directory
 
-State files live in the **primary repo's main checkout**, never inside a worktree:
+State files live in the **project root**, also while you work in a repository or a worktree below or beside it. `<PROJECT_ROOT>` is the full path of the project root as `config-location.md` defines it: the folder in which the session was started.
 
 ```
-<PRIMARY_REPO_LOCAL_PATH>/.state-tracking/
+<PROJECT_ROOT>/.state-tracking/
 ```
 
 > **Important:** The worktree is cleaned up in Phase 7; the state file must outlive it until explicitly deleted.
@@ -142,7 +142,7 @@ fix/17-redis-ack-on-error        →  fix-17-redis-ack-on-error
 Always write state files via atomic replace using `mktemp` + `mv -f`:
 
 ```bash
-STATE_DIR="<PRIMARY_REPO_LOCAL_PATH>/.state-tracking/development"
+STATE_DIR="<PROJECT_ROOT>/.state-tracking/development"
 STATE_FILE="$STATE_DIR/{branch-slug}.json"
 mkdir -p "$STATE_DIR"
 JSON_PAYLOAD='{ ... }'
@@ -153,7 +153,7 @@ mv -f "$TMP" "$STATE_FILE"
 
 For `pw-code-review`, the equivalent paths are:
 ```bash
-STATE_DIR="<PRIMARY_REPO_LOCAL_PATH>/.state-tracking/code-review"
+STATE_DIR="<PROJECT_ROOT>/.state-tracking/code-review"
 STATE_FILE="$STATE_DIR/tracking.json"
 # Apply the same mkdir -p / mktemp + mv -f pattern above with these paths
 ```
