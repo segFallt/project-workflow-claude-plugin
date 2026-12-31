@@ -214,7 +214,7 @@ curl -s -X POST \
 
 Undismiss with the same path ending in `/undismissals` (no body). Body struct: `DismissPullReviewOptions` (`message`, `priors`).
 
-> **Version guard:** `dismissals`/`undismissals` are available on all supported servers (**1.24+**). If a server predates it (404), fall back to submitting a superseding `REQUEST_CHANGES` review on `.../pulls/{index}/reviews` — the latest review per user is the effective state.
+> **Version guard:** `dismissals`/`undismissals` are available on all supported servers (**1.24+**). If a server predates it (404), fall back to submitting a superseding `REQUEST_CHANGES` review on `.../pulls/{index}/reviews` — the latest review per user is the effective state. The text of a review that requests changes starts with the role lines (`shared/role-markers.md`).
 
 **Key response fields:** `id`, `state`, `dismissed`, `user`.
 
@@ -270,7 +270,7 @@ curl -s -X POST \
   -H "Accept: application/json" \
   -H "Content-Type: application/json" \
   -d '{
-    "body": "Review summary (optional)",
+    "body": "",
     "event": "COMMENT",
     "comments": [
       {
@@ -282,6 +282,8 @@ curl -s -X POST \
   }' \
   "<INSTANCE_URL>/api/v1/repos/<OWNER>/{repo_name}/pulls/{index}/reviews"
 ```
+
+Leave the review's `body` empty: a text there is shown as one more comment.
 
 See the **Inline Comment Position Object** section below for full details on positioning fields.
 
@@ -571,7 +573,7 @@ curl -s -X POST \
 
 **Key response fields:** `id`, `body`, `user`, `pull_request_review_id`, `resolver`, `created_at`.
 
-> **Version guard:** the replies endpoint was added in **Gitea 1.27** and returns **404** on older servers. On a 404, fall back to a non-threaded comment: submit a new review with an inline comment on the same file/line (`.../pulls/{index}/reviews` with `event: COMMENT`), or post a general PR comment (`POST_CR_COMMENT`) referencing `{file}:{line}`.
+> **Version guard:** the replies endpoint was added in **Gitea 1.27** and returns **404** on older servers. On a 404, fall back to a non-threaded comment: submit a new review with an inline comment on the same file/line (`.../pulls/{index}/reviews` with `event: COMMENT` and an empty review `body`), or post a general PR comment (`POST_CR_COMMENT`) referencing `{file}:{line}`.
 
 ---
 
@@ -686,7 +688,7 @@ The position fields are required when posting inline comments via `POST_CR_INLIN
 
 ```json
 {
-  "body": "Review summary (optional, can be empty string)",
+  "body": "",
   "event": "COMMENT",
   "comments": [
     {
@@ -702,7 +704,7 @@ The position fields are required when posting inline comments via `POST_CR_INLIN
 
 | Field | Required | Description |
 |---|---|---|
-| `body` | Yes | Review-level summary (can be empty string `""`) |
+| `body` | Yes | `""` when the review carries inline comments, because a text there is shown as one more comment. The text of a `REQUEST_CHANGES` review without inline comments goes here |
 | `event` | Yes | Review event: `COMMENT`, `APPROVED`, or `REQUEST_CHANGES` |
 | `comments` | No | Array of inline comment objects (omit for review-only submissions) |
 | `comments[].body` | Yes | The inline comment text (Markdown supported) |
@@ -751,7 +753,7 @@ curl -s -X POST \
   -H "Accept: application/json" \
   -H "Content-Type: application/json" \
   -d '{
-    "body": "A few suggestions on this PR.",
+    "body": "",
     "event": "COMMENT",
     "comments": [
       {

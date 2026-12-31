@@ -18,5 +18,5 @@
 | CR has conflicts after review fix push | Notify user; offer to rebase onto `main`. If conflicts are complex, ask for guidance before proceeding. |
 | Review feedback sub-agent disagrees with reviewer | Surface the disagreement to the user with both perspectives. Add to `skipped` — do not auto-resolve. |
 | Discussion resolve API fails | Log the error and continue with remaining discussions. Report any unresolved threads to the user at the end of the round. |
-| Reviewer references code outside the CR diff | Flag to user — the reviewer may want broader changes outside the original issue scope. Ask whether to expand scope or reply explaining the constraint. |
+| Reviewer references code outside the CR diff | Flag to user — the reviewer may want broader changes outside the original issue scope. Ask whether to expand scope or reply explaining the constraint. A reply starts with the role lines (`shared/role-markers.md`). |
 | Max review rounds exceeded | Present a summary (rounds completed, count of unresolved discussions, and links) and ask the user for direction: continue, take over manually, or stop. Proceed to Phase 7 if user stops. |

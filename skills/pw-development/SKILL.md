@@ -155,7 +155,7 @@ git -C <WORKTREE_PATH> log --oneline --after="<created_at>"
 2. **Create the CR** via `CREATE_CR` using the CR Description template (`./templates/cr-description.md`)
 
    After CR creation, update the state file: set `cr.reference`, `cr.iid`, `cr.url`, `cr.project_id`, and `phase=5`.
-3. **Post a comment on the issue** linking to the CR:
+3. **Post a comment on the issue** linking to the CR, below the role lines (read `../../shared/role-markers.md`):
    ```
    Implementation underway in {cr_web_url}
    ```
@@ -249,10 +249,10 @@ When each script chunk exits: read the state file, reconcile the loop's pointers
       PUSH_URL="<push URL per worktree-setup Step 3>" && git -C <WORKTREE_PATH> push "$PUSH_URL" {branch_name}
       ```
    i. For each discussion in `changes_made` from the sub-agent output:
-      - Post a reply via `REPLY_TO_CR_THREAD` with the sub-agent's `reply_text`
+      - Post a reply via `REPLY_TO_CR_THREAD`: the role lines (`../../shared/role-markers.md`), then the sub-agent's `reply_text`
       - Resolve the thread via `RESOLVE_CR_THREAD`
    j. For each item in `skipped` from the sub-agent output:
-      - Post a reply via `REPLY_TO_CR_THREAD` with the sub-agent's `reply_text` (do **not** resolve the thread — leave it open for the reviewer)
+      - Post a reply via `REPLY_TO_CR_THREAD`: the role lines (`../../shared/role-markers.md`), then the sub-agent's `reply_text` (do **not** resolve the thread — leave it open for the reviewer)
       - Present the reason to the user and ask for guidance
       - Write the state file with the updated `skipped_items[]`.
    k. Update `last_checked_at` = now

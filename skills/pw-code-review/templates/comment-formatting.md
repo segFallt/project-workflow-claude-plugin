@@ -5,7 +5,10 @@
 Use this template for the summary comment on every reviewed CR. For Phase 1 (initial review), omit the round number. For Phase 2 re-reviews, include the round.
 
 ```markdown
+<!-- pw-role: reviewer -->
 <!-- claude-review -->
+🔍 **Reviewer agent**
+
 ## Code Review{If review_round > 1: " (Round {review_round})"}
 
 **Verdict:** ✅ Approved / ❌ Changes Requested
@@ -32,7 +35,7 @@ Use this template for the summary comment on every reviewed CR. For Phase 1 (ini
 
 ```
 
-> The `<!-- claude-review -->` marker on the first line is **required** — it's used for deduplication.
+> The `<!-- claude-review -->` marker on the line after the role marker is **required** — it's used for deduplication.
 
 **Rendering the Checklist** (from the sub-agent's `checklist` object):
 
@@ -44,6 +47,9 @@ Use this template for the summary comment on every reviewed CR. For Phase 1 (ini
 For each `critical`, `warning`, or `suggestion` finding that has a non-null `file` and `line`, post an **inline comment** using the `POST_CR_INLINE_COMMENT` operation. Format:
 
 ```
+<!-- pw-role: reviewer -->
+🔍 **Reviewer agent**
+
 **{severity emoji} {Severity}:** {message}
 ```
 
