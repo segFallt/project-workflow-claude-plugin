@@ -57,6 +57,7 @@ Requirements 5 to 8 are instructions to the model. No code in the plugin enforce
 12. When Claude Code would skip `AGENTS.md`, `pw-init` offers to add an `@AGENTS.md` import line (`@../AGENTS.md` in `.claude/CLAUDE.md`).
 13. `pw-init` update mode moves a project to the new skill names and config version `1.7.0`. It replaces its guide with the current text and keeps the lines the user added to it. Where a new name would contradict a line about a removed skill, it proposes a correction or removal and the user decides. It shows the changes first and changes nothing if the user declines. It lists old names elsewhere, such as in permission rules, for the user to change, and says when `PRD-MANIFEST.md` is no longer read.
 14. `pw-init` keeps the credential file out of git. A new setup adds a rule to the project's `.gitignore`, unless the repository already ignores the file, before it writes a token. Update mode offers a missing rule and changes nothing if the user declines. No token is written to a tracked file, or when git cannot tell whether the file is protected, and an existing credential file is never overwritten or printed.
+15. `pw-init` writes to `PROJECT.md` only what skills use: for worktrees the base directory without instructions, no version tags and no spec locations. Spec locations go in `SPEC-MANIFEST.md`. Existing files keep these parts, and `pw-init` never removes them by itself, also not in a migration.
 
 ### Known differences
 
@@ -71,8 +72,8 @@ Requirements 5 to 8 are instructions to the model. No code in the plugin enforce
 
 ### Project configuration
 
-15. A project has one configuration, in `.project-workflows/` or `.claude/project-config/`, and both tools read it. The skills use `.project-workflows/` when it holds a `PROJECT.md`, otherwise `.claude/project-config/`. When both hold one, the user is told that the other is not read. When neither does, a skill that needs the configuration stops, names the folder it looked in, and says to start the session in the project root if the project is already configured, otherwise to run `pw-init`. `pw-init` sets up a new project in `.project-workflows/`, and says that everyone on the project needs plugin version 2.1.0 or later. When a guide that is already there names another folder, it shows the line and asks before changing it. A configuration that is replaced keeps its folder.
-16. A project can move to `.project-workflows/` by hand, with the steps in the [README](../../README.md#moving-an-existing-project-to-project-workflows). `pw-init` does not move files.
+16. A project has one configuration, in `.project-workflows/` or `.claude/project-config/`, and both tools read it. The skills use `.project-workflows/` when it holds a `PROJECT.md`, otherwise `.claude/project-config/`. When both hold one, the user is told that the other is not read. When neither does, a skill that needs the configuration stops, names the folder it looked in, and says to start the session in the project root if the project is already configured, otherwise to run `pw-init`. `pw-init` sets up a new project in `.project-workflows/`, and says that everyone on the project needs plugin version 2.1.0 or later. When a guide that is already there names another folder, it shows the line and asks before changing it. A configuration that is replaced keeps its folder.
+17. A project can move to `.project-workflows/` by hand, with the steps in the [README](../../README.md#moving-an-existing-project-to-project-workflows). `pw-init` does not move files.
 
 ## Acceptance criteria
 

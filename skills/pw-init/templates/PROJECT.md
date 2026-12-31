@@ -114,9 +114,3 @@ Once configured, action skills read the `pw-{host}-api` reference section-by-sec
 ## Design Documentation
 
 {not-configured stanza}
-
----
-
-## Git Tags
-
-{not-configured stanza}

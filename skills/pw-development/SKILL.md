@@ -280,7 +280,7 @@ This phase runs when the CR reaches a terminal state (merged, closed, or user st
    ```bash
    git -C <REPO_LOCAL_PATH> worktree remove <WORKTREE_PATH>
    ```
-   Repeat for each repo. Clean up stale entries with `git worktree prune`. If git refuses because a worktree has modified or untracked files, do not force it: keep that worktree and the state file (skip step 2), and tell the user the path.
+   Repeat for each repo. Clean up stale entries with `git worktree prune`, and remove sibling links per `../../shared/worktree-setup.md § Cleanup`. If git refuses because a worktree has modified or untracked files, do not force it: keep that worktree and the state file (skip step 2), and tell the user the path.
 
 2. **Delete the state file:**
    ```bash
@@ -374,7 +374,7 @@ Commit the authored/updated documents in the same branch as the implementation. 
 When a change touches multiple repos, implement and merge in the order defined in `PROJECT.md § Repository Dependency Order`. Before starting a multi-repo change, present the list of affected repos, proposed branch names, and merge order to the user and wait for confirmation to proceed.
 
 **Rules for multi-repo changes:**
-- Create a separate worktree **and** CR in each affected repo, all under the same `{branch_name}` directory so sibling relative paths (e.g., `../<sibling-repo>`) remain valid — see `PROJECT.md § Concurrent Session Isolation`
+- Create a separate worktree **and** CR in each affected repo, all under the same `{branch_name}` directory so sibling relative paths (e.g., `../<sibling-repo>`) remain valid — see `../../shared/worktree-setup.md`
 - Link CRs to each other in the description (e.g., "Depends on <GROUP>/<upstream-repo> {cr_reference}")
 - Do not merge a downstream CR until its upstream dependency is merged and the registry image is updated
 - Confirm merge order with the user before a maintainer merges any CR
