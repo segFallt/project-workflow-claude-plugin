@@ -7,6 +7,7 @@ Use this template for the summary comment on every reviewed CR. For Phase 1 (ini
 ```markdown
 <!-- pw-role: reviewer -->
 <!-- claude-review -->
+<!-- pw-reviewed: {head_sha} {last_check_time} -->
 🔍 **Reviewer agent**
 
 ## Code Review{If review_round > 1: " (Round {review_round})"}
@@ -35,7 +36,7 @@ Use this template for the summary comment on every reviewed CR. For Phase 1 (ini
 
 ```
 
-> The `<!-- claude-review -->` marker on the line after the role marker is **required** — it's used for deduplication.
+> The `<!-- claude-review -->` marker on the line after the role marker and the `pw-reviewed` line after it are **required** — they're used for deduplication. `{head_sha}` is the reviewed commit and `{last_check_time}` the review's time of the last check, in UTC (see `SKILL.md`, **Activity-detection rule**).
 
 **Rendering the Checklist** (from the sub-agent's `checklist` object):
 

@@ -5,7 +5,7 @@ Present this to the user when new review feedback is detected, before delegating
 ```markdown
 ## Review Feedback — {repo_name} CR {cr_reference} (Round {review_round} of {max_review_rounds})
 
-**Unresolved discussions:** {total_count}
+**Open feedback:** {total_count}
 **New since last check:** {new_count}
 
 | # | File | Line | Reviewer | Comment (summary) |

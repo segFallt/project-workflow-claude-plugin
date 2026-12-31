@@ -5,7 +5,7 @@ Usage (one foreground chunk; re-invoke with the printed fingerprint on exit 5):
 
     python3 poll-until-change.py --host gitlab|github|gitea --watch pipeline|cr-activity \
         --api-base <API base URL> --cr <project>:<iid> [--cr ...] \
-        --token-env <VAR> [--env-file <path>] [--ignore-self] \
+        --token-env <VAR> [--env-file <path>] [--ignore-role developer|reviewer] \
         [--fingerprint <previous>] [--max-wait 540] [--interval <s>] [--max-interval 300]
 
 The script only issues GET requests (enforced in `request`), never writes state
@@ -13,20 +13,23 @@ files, and never takes the token as an argument: it reads it from the
 environment variable named by --token-env (or, when unset there, from that key
 in --env-file).
 
+cr-activity watches the CR's state, its head commit and the set of comments that
+count (the rule in shared/role-markers.md). --ignore-role also leaves out that
+role's own comments.
+
 Without --fingerprint, or for a --cr missing from it, the current state is
 reported at once (exit 0), so the caller can start watching from it.
 
 Exit codes:
     0  changed: prints JSON with the new fingerprint and the changed target(s)
-    3  persistent authentication failure (start-up identity lookup, or
-       --max-auth-failures consecutive polls rejected)
+    3  persistent authentication failure (--max-auth-failures consecutive
+       polls rejected)
     4  bad arguments, unknown host, or a target/API base that does not exist
     5  --max-wait reached without a change: prints JSON (fingerprint unchanged)
 
-The chunk, start-up identity lookup included, ends within --max-wait: no
-request starts after the deadline, each request's timeout is clamped to the
-time left, and targets not polled before the deadline keep their previous
-fingerprint entry.
+The chunk ends within --max-wait: no request starts after the deadline, each
+request's timeout is clamped to the time left, and targets not polled before the
+deadline keep their previous fingerprint entry.
 
 Every swallowed error (401/403/429/5xx/network) is logged to stderr.
 Standard library only.
@@ -44,7 +47,7 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
-from datetime import datetime, timezone
+from datetime import datetime, timezone, timedelta
 from typing import Callable, Dict, Iterable, List, Mapping, NamedTuple, Optional, Sequence, Tuple
 
 EXIT_CHANGED = 0
@@ -60,9 +63,13 @@ DEFAULT_MAX_AUTH_FAILURES = 3
 REQUEST_TIMEOUT_S = 20
 MIN_REQUEST_TIMEOUT_S = 0.5  # with less time left than this, no request starts
 MAX_PAGES = 50
-STARTUP_RETRIES = 3
-STARTUP_RETRY_DELAY_S = 5.0
+REPLY_TOUCH = timedelta(seconds=5)  # how close to the first reply GitLab's edit of the comment falls
 PROG = "poll-until-change"
+# How a role's own comments start; the same markers as shared/role-markers.md (a test compares them).
+ROLE_MARKERS = {
+    "developer": ("<!-- pw-role: developer -->",),
+    "reviewer": ("<!-- pw-role: reviewer -->", "<!-- claude-review -->"),  # summaries of older versions
+}
 
 
 # ── Errors ───────────────────────────────────────────────────────────────────
@@ -224,10 +231,13 @@ class Observation(NamedTuple):
 
 
 class Note(NamedTuple):
-    author: Optional[str]
+    kind: str  # which list it came from: ids are only unique within one
+    id: object
+    body: Optional[str]
     created_at: Optional[str]
     updated_at: Optional[str]
-    resolved_by: Optional[str] = None
+    system: bool = False  # written by the host
+    resolved: bool = False
 
 
 _TS = re.compile(r"^(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2})(?:\.(\d+))?(Z|[+-]\d{2}:?\d{2})?$")
@@ -250,24 +260,17 @@ def _iso(dt: Optional[datetime]) -> Optional[str]:
     return dt.strftime("%Y-%m-%dT%H:%M:%S.%fZ") if dt else None
 
 
-def _same_user(a: Optional[str], b: Optional[str]) -> bool:
-    return bool(a) and bool(b) and a.lower() == b.lower()
+def counts(note: Note, role: Optional[str]) -> bool:
+    """Whether a comment counts. Drafts never get this far (see `_without_drafts`)."""
+    body = note.body or ""
+    return bool(body.strip()) and not note.system and not body.startswith(ROLE_MARKERS.get(role, ()))
 
 
-def latest_foreign_activity(notes: Iterable[Note], self_id: Optional[str]) -> Optional[datetime]:
-    """Newest created/updated time of notes not authored by `self_id`.
-
-    A note resolved by `self_id` contributes only its `created_at`, so the
-    identity's own resolves never move the result.
-    """
+def latest_activity(notes: Iterable[Note]) -> Optional[datetime]:
+    """Newest created/updated time of the notes."""
     latest: Optional[datetime] = None
     for note in notes:
-        if _same_user(note.author, self_id):
-            continue
-        stamps = [note.created_at]
-        if not _same_user(note.resolved_by, self_id):
-            stamps.append(note.updated_at)
-        for raw in stamps:
+        for raw in (note.created_at, note.updated_at):
             try:
                 ts = parse_ts(raw)
             except ValueError as err:
@@ -279,10 +282,13 @@ def latest_foreign_activity(notes: Iterable[Note], self_id: Optional[str]) -> Op
 
 
 def activity_observation(state: str, head_sha: Optional[str], notes: Iterable[Note],
-                         self_id: Optional[str]) -> Observation:
-    latest = _iso(latest_foreign_activity(notes, self_id))
-    material = {"state": state, "head_sha": head_sha, "latest_activity": latest}
-    return Observation(material, dict(material))
+                         role: Optional[str]) -> Observation:
+    """The fingerprint holds the set of comments that count, not their newest time: a resolved thread on
+    Gitea moves no time, and GitHub dates a submitted comment by its draft."""
+    counting = [n for n in notes if counts(n, role)]
+    comments = sorted({(n.kind, n.id, n.updated_at, n.resolved) for n in counting}, key=str)
+    return Observation({"state": state, "head_sha": head_sha, "comments": comments},
+                       {"state": state, "head_sha": head_sha, "latest_activity": _iso(latest_activity(counting))})
 
 
 def _cr_state(raw_state: Optional[str], merged: bool) -> str:
@@ -347,40 +353,67 @@ def gitea_pipeline_observation(pr: Mapping[str, object], combined: Mapping[str, 
     return Observation({"head_sha": sha, "state": raw}, _pipeline_summary(status, raw, sha))
 
 
+def _is_draft(review: Mapping[str, object]) -> bool:
+    return review.get("state") == "PENDING"
+
+
+def _without_drafts(reviews: Sequence[Mapping[str, object]], review_comments: Sequence[Mapping[str, object]]
+                    ) -> Tuple[List[Mapping[str, object]], List[Mapping[str, object]]]:
+    """GitHub and Gitea show a draft review to its author: leave it and its inline comments out."""
+    drafts = {r.get("id") for r in reviews if _is_draft(r)}
+    return ([r for r in reviews if not _is_draft(r)],
+            [c for c in review_comments if c.get("pull_request_review_id") not in drafts])
+
+
+def _note(kind: str, c: Mapping[str, object], created: str = "created_at", resolved: bool = False) -> Note:
+    return Note(kind, c.get("id"), c.get("body"), c.get(created), c.get("updated_at"), bool(c.get("system")), resolved)
+
+
+def _without_reply_touch(notes: Sequence[Mapping[str, object]],
+                         role: Optional[str]) -> Sequence[Mapping[str, object]]:
+    """GitLab moves a general comment's edit time when the first reply turns it into a thread: when that reply
+    is the session's own, it is not an edit that should end its wait."""
+    if not notes or notes[0].get("position"):
+        return notes
+    first = notes[0]
+    reply = next((n for n in notes[1:] if str(n.get("body") or "").startswith(ROLE_MARKERS.get(role, ()))), None)
+    try:
+        edited, replied = parse_ts(first.get("updated_at")), parse_ts(reply.get("created_at")) if reply else None
+    except ValueError:
+        return notes  # `latest_activity` logs an unreadable time
+    if not edited or not replied or abs(edited - replied) > REPLY_TOUCH:
+        return notes
+    return [dict(first, updated_at=first.get("created_at")), *notes[1:]]
+
+
 def gitlab_activity_observation(mr: Mapping[str, object], discussions: Sequence[Mapping[str, object]],
-                                self_id: Optional[str]) -> Observation:
-    notes = [
-        Note((n.get("author") or {}).get("username"), n.get("created_at"), n.get("updated_at"),
-             (n.get("resolved_by") or {}).get("username"))
-        for d in discussions for n in (d.get("notes") or [])
-    ]
+                                role: Optional[str]) -> Observation:
+    notes = [_note("note", n, resolved=bool(n.get("resolved")))
+             for d in discussions for n in _without_reply_touch(d.get("notes") or [], role)]
     sha = mr.get("sha") or (mr.get("diff_refs") or {}).get("head_sha")
-    return activity_observation(_cr_state(mr.get("state"), False), sha, notes, self_id)
+    return activity_observation(_cr_state(mr.get("state"), False), sha, notes, role)
 
 
 def github_activity_observation(pr: Mapping[str, object], review_comments: Sequence[Mapping[str, object]],
                                 reviews: Sequence[Mapping[str, object]], issue_comments: Sequence[Mapping[str, object]],
-                                self_id: Optional[str]) -> Observation:
-    def login(o: Mapping[str, object]) -> Optional[str]:
-        return (o.get("user") or {}).get("login")
-
-    notes = [Note(login(c), c.get("created_at"), c.get("updated_at")) for c in [*review_comments, *issue_comments]]
-    notes += [Note(login(r), r.get("submitted_at"), None) for r in reviews]
+                                role: Optional[str]) -> Observation:
+    reviews, review_comments = _without_drafts(reviews, review_comments)
+    notes = [_note("review_comment", c) for c in review_comments]
+    notes += [_note("review", r, created="submitted_at") for r in reviews]  # no edit time on GitHub
+    notes += [_note("issue_comment", c) for c in issue_comments]
     sha = (pr.get("head") or {}).get("sha")
-    return activity_observation(_cr_state(pr.get("state"), bool(pr.get("merged"))), sha, notes, self_id)
+    return activity_observation(_cr_state(pr.get("state"), bool(pr.get("merged"))), sha, notes, role)
 
 
 def gitea_activity_observation(pr: Mapping[str, object], reviews: Sequence[Mapping[str, object]],
                                review_comments: Sequence[Mapping[str, object]],
-                               issue_comments: Sequence[Mapping[str, object]], self_id: Optional[str]) -> Observation:
-    def login(o: Mapping[str, object], key: str = "user") -> Optional[str]:
-        return (o.get(key) or {}).get("login")
-
-    notes = [Note(login(r), r.get("submitted_at"), r.get("updated_at")) for r in reviews]
-    notes += [Note(login(c), c.get("created_at"), c.get("updated_at"), login(c, "resolver")) for c in review_comments]
-    notes += [Note(login(c), c.get("created_at"), c.get("updated_at")) for c in issue_comments]
+                               issue_comments: Sequence[Mapping[str, object]], role: Optional[str]) -> Observation:
+    reviews, review_comments = _without_drafts(reviews, review_comments)
+    notes = [_note("review", r, created="submitted_at") for r in reviews]
+    notes += [_note("review_comment", c, resolved=bool(c.get("resolver"))) for c in review_comments]
+    notes += [_note("issue_comment", c) for c in issue_comments]
     sha = (pr.get("head") or {}).get("sha")
-    return activity_observation(_cr_state(pr.get("state"), bool(pr.get("merged"))), sha, notes, self_id)
+    return activity_observation(_cr_state(pr.get("state"), bool(pr.get("merged"))), sha, notes, role)
 
 
 def digest(material: Mapping[str, object]) -> str:
@@ -401,9 +434,7 @@ class Target(NamedTuple):
 
 
 class HostAdapter:
-    """Per-host endpoints. Subclasses set the auth headers and the three observers."""
-
-    user_field = "login"
+    """Per-host endpoints. Subclasses set the auth headers and the two observers."""
 
     def __init__(self, client: ApiClient):
         self.client = client
@@ -412,23 +443,14 @@ class HostAdapter:
     def auth_headers(token: str) -> Dict[str, str]:
         raise NotImplementedError
 
-    def identity(self) -> str:
-        user = self.client.get_json("/user")  # host current-user endpoint
-        name = user.get(self.user_field) if isinstance(user, dict) else None
-        if not name:
-            raise UsageError(f"GET /user returned no {self.user_field!r}")
-        return str(name)
-
     def pipeline(self, target: Target) -> Observation:
         raise NotImplementedError
 
-    def activity(self, target: Target, self_id: Optional[str]) -> Observation:
+    def activity(self, target: Target, role: Optional[str]) -> Observation:
         raise NotImplementedError
 
 
 class GitLabAdapter(HostAdapter):
-    user_field = "username"
-
     @staticmethod
     def auth_headers(token: str) -> Dict[str, str]:
         return {"PRIVATE-TOKEN": token, "Accept": "application/json"}
@@ -440,11 +462,11 @@ class GitLabAdapter(HostAdapter):
         # GET_CR_PIPELINES: /projects/:id/merge_requests/:iid/pipelines
         return gitlab_pipeline_observation(self.client.get_json(f"{self._mr(t)}/pipelines") or [])
 
-    def activity(self, t: Target, self_id: Optional[str]) -> Observation:
+    def activity(self, t: Target, role: Optional[str]) -> Observation:
         mr = self.client.get_json(self._mr(t))  # GET_CR: /projects/:id/merge_requests/:iid
         # GET_CR_DISCUSSIONS: /projects/:id/merge_requests/:iid/discussions (all pages)
         discussions = self.client.get_pages(f"{self._mr(t)}/discussions", "per_page", 100)
-        return gitlab_activity_observation(mr, discussions, self_id)
+        return gitlab_activity_observation(mr, discussions, role)
 
 
 class GitHubAdapter(HostAdapter):
@@ -464,7 +486,7 @@ class GitHubAdapter(HostAdapter):
                                      items_key="check_runs") if sha else []
         return github_pipeline_observation(pr, runs)
 
-    def activity(self, t: Target, self_id: Optional[str]) -> Observation:
+    def activity(self, t: Target, role: Optional[str]) -> Observation:
         base = self._repo(t)
         pr = self.client.get_json(f"{base}/pulls/{t.iid}")  # GET_CR
         # GET_CR_DISCUSSIONS: /repos/:o/:r/pulls/:n/comments (all pages)
@@ -473,7 +495,7 @@ class GitHubAdapter(HostAdapter):
         reviews = self.client.get_pages(f"{base}/pulls/{t.iid}/reviews", "per_page", 100)
         # GET_CR_COMMENTS (general comments): /repos/:o/:r/issues/:n/comments (all pages)
         issue_comments = self.client.get_pages(f"{base}/issues/{t.iid}/comments", "per_page", 100)
-        return github_activity_observation(pr, review_comments, reviews, issue_comments, self_id)
+        return github_activity_observation(pr, review_comments, reviews, issue_comments, role)
 
 
 class GiteaAdapter(HostAdapter):
@@ -491,17 +513,19 @@ class GiteaAdapter(HostAdapter):
         combined = self.client.get_json(f"{self._repo(t)}/commits/{sha}/status") if sha else {}
         return gitea_pipeline_observation(pr, combined or {})
 
-    def activity(self, t: Target, self_id: Optional[str]) -> Observation:
+    def activity(self, t: Target, role: Optional[str]) -> Observation:
         base = self._repo(t)
         pr = self.client.get_json(f"{base}/pulls/{t.iid}")  # GET_CR
         # GET_CR_DISCUSSIONS: /repos/:o/:r/pulls/:index/reviews (all pages) + per-review comments
         reviews = self.client.get_pages(f"{base}/pulls/{t.iid}/reviews", "limit", 50)
         review_comments: List[object] = []
         for review in reviews:
+            if _is_draft(review):
+                continue
             review_comments += self.client.get_json(f"{base}/pulls/{t.iid}/reviews/{review.get('id')}/comments") or []
         # GET_CR_COMMENTS (general comments): /repos/:o/:r/issues/:index/comments (all pages)
         issue_comments = self.client.get_pages(f"{base}/issues/{t.iid}/comments", "limit", 50)
-        return gitea_activity_observation(pr, reviews, review_comments, issue_comments, self_id)
+        return gitea_activity_observation(pr, reviews, review_comments, issue_comments, role)
 
 
 ADAPTERS = {"gitlab": GitLabAdapter, "github": GitHubAdapter, "gitea": GiteaAdapter}
@@ -544,7 +568,8 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--cr", action="append", required=True, type=str, help="<project>:<iid>; repeatable")
     p.add_argument("--token-env", required=True, help="name of the env var holding the token")
     p.add_argument("--env-file", help="dotenv file to read --token-env from when it is not in the environment")
-    p.add_argument("--ignore-self", action="store_true", help="ignore the token identity's own notes and resolves")
+    p.add_argument("--ignore-role", choices=sorted(ROLE_MARKERS),
+                   help="ignore comments that start with this role's marker")
     p.add_argument("--fingerprint", action="append", default=[], help="previous fingerprint to resume from")
     p.add_argument("--max-wait", type=float, default=MAX_WAIT_LIMIT, help=f"seconds, at most {MAX_WAIT_LIMIT}")
     p.add_argument("--interval", type=float, help="first poll interval (default 60 pipeline, 90 cr-activity)")
@@ -561,7 +586,7 @@ class Options(NamedTuple):
     targets: List[Target]
     token_env: str
     env_file: Optional[str]
-    ignore_self: bool
+    ignore_role: Optional[str]
     previous: Dict[str, str]
     max_wait: float
     interval: float
@@ -584,8 +609,10 @@ def parse_args(argv: Sequence[str]) -> Options:
         raise UsageError("--max-auth-failures must be >= 1")
     if not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", a.token_env):
         raise UsageError("--token-env takes a variable NAME, not a token")
+    if a.ignore_role and a.watch != "cr-activity":
+        raise UsageError("--ignore-role needs --watch cr-activity")
     targets = list({t.key: t for t in map(parse_cr, a.cr)}.values())
-    return Options(a.host, a.watch, a.api_base, targets, a.token_env, a.env_file, a.ignore_self,
+    return Options(a.host, a.watch, a.api_base, targets, a.token_env, a.env_file, a.ignore_role,
                    parse_fingerprint(a.fingerprint), a.max_wait, interval, a.max_interval, a.max_auth_failures)
 
 
@@ -633,27 +660,13 @@ def default_deps() -> Deps:
     return Deps(urllib_transport, os.environ, time.monotonic, time.sleep, lambda s: print(s, flush=True))
 
 
-def lookup_identity(adapter: HostAdapter, deps: Deps, deadline: Deadline) -> str:
-    """Start-up current-user lookup: auth failure → AuthError; transient retried, then UsageError.
-
-    Raises DeadlineReached when --max-wait runs out first."""
-    for attempt in range(1, STARTUP_RETRIES + 1):
-        try:
-            return adapter.identity()
-        except TransientError as err:
-            log(f"identity lookup failed ({attempt}/{STARTUP_RETRIES}): {err}")
-            if attempt < STARTUP_RETRIES and not deadline.sleep(deps.sleep, STARTUP_RETRY_DELAY_S):
-                raise DeadlineReached("during the identity lookup") from err
-    raise UsageError("could not resolve the token identity (GET /user); check --host and --api-base")
-
-
 class PollResult(NamedTuple):
     observations: Dict[str, Observation]
     auth_failed: bool
     deadline_reached: bool = False
 
 
-def poll_once(adapter: HostAdapter, opts: Options, self_id: Optional[str]) -> PollResult:
+def poll_once(adapter: HostAdapter, opts: Options) -> PollResult:
     """Observe every target. Logs and skips auth/transient failures; UsageError propagates.
 
     Stops at the deadline: the target being read and the rest get no observation."""
@@ -661,7 +674,8 @@ def poll_once(adapter: HostAdapter, opts: Options, self_id: Optional[str]) -> Po
     auth_failed = False
     for t in opts.targets:
         try:
-            observations[t.key] = adapter.pipeline(t) if opts.watch == "pipeline" else adapter.activity(t, self_id)
+            observations[t.key] = (adapter.pipeline(t) if opts.watch == "pipeline"
+                                   else adapter.activity(t, opts.ignore_role))
         except DeadlineReached as err:
             log(f"max-wait reached before {t.key} was read ({err}); keeping its previous fingerprint")
             return PollResult(observations, auth_failed, deadline_reached=True)
@@ -697,14 +711,14 @@ def previous_entries(opts: Options) -> Dict[str, str]:
     return {k: v for k, v in opts.previous.items() if k in wanted}
 
 
-def watch(opts: Options, adapter: HostAdapter, self_id: Optional[str], deps: Deps, deadline: Deadline) -> int:
+def watch(opts: Options, adapter: HostAdapter, deps: Deps, deadline: Deadline) -> int:
     started = deadline.started
     current = previous_entries(opts)
     summaries: Dict[str, object] = {}
     interval = opts.interval
     auth_failures = 0
     while True:
-        result = poll_once(adapter, opts, self_id)
+        result = poll_once(adapter, opts)
         if result.auth_failed:
             auth_failures += 1
             if auth_failures >= opts.max_auth_failures:
@@ -731,24 +745,14 @@ def watch(opts: Options, adapter: HostAdapter, self_id: Optional[str], deps: Dep
 
 
 def run(argv: Sequence[str], deps: Deps) -> int:
-    started = deps.now()  # the chunk deadline counts from here, start-up lookups included
+    started = deps.now()  # the chunk deadline counts from here
     try:
         opts = parse_args(argv)
         deadline = Deadline(deps.now, opts.max_wait, started)
         token = resolve_token(opts, deps.environ)
         cls = ADAPTERS[opts.host]
         adapter = cls(ApiClient(deps.transport, opts.api_base, cls.auth_headers(token), deadline))
-        try:
-            self_id = lookup_identity(adapter, deps, deadline) if opts.ignore_self else None
-        except DeadlineReached as err:
-            log(f"max-wait reached before polling ({err})")
-            report(deps, "max-wait", opts, previous_entries(opts), [], {}, started)
-            return EXIT_MAX_WAIT
-        return watch(opts, adapter, self_id, deps, deadline)
-    except AuthError as err:
-        log(f"authentication failed: {err}")
-        deps.out(json.dumps({"outcome": "auth-failure", "error": str(err)}))
-        return EXIT_AUTH
+        return watch(opts, adapter, deps, deadline)
     except UsageError as err:
         log(f"error: {err}")
         deps.out(json.dumps({"outcome": "usage-error", "error": str(err)}))

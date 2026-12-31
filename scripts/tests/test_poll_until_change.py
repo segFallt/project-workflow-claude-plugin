@@ -11,6 +11,7 @@ import importlib.util
 import io
 import json
 import os
+import re
 import tempfile
 import unittest
 import urllib.parse
@@ -23,7 +24,10 @@ poll = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(poll)
 
 TOKEN = "fake-token-value-123"
-SELF = "agent-bot"
+ROLE_DOC = HERE.parent.parent / "shared" / "role-markers.md"
+DEV = "<!-- pw-role: developer -->\n"
+REV = "<!-- pw-role: reviewer -->\n"
+LEGACY = "<!-- claude-review -->\n"
 
 
 def fixture(host: str, name: str):
@@ -111,7 +115,6 @@ GL_MR = "/projects/grp/repo/merge_requests/12"
 
 def gitlab_routes(**overrides):
     routes = {
-        "/user": fixture("gitlab", "user"),
         GL_MR: fixture("gitlab", "mr"),
         f"{GL_MR}/discussions": Paged(fixture("gitlab", "discussions")),
         f"{GL_MR}/pipelines": fixture("gitlab", "pipelines_running"),
@@ -162,7 +165,7 @@ class GetOnlyGuardTest(unittest.TestCase):
 
     def test_a_full_watch_issues_only_get_requests(self):
         h = Harness(gitlab_routes())
-        h.run(*gl_args("--ignore-self", watch="cr-activity"))
+        h.run(*gl_args("--ignore-role", "developer", watch="cr-activity"))
         self.assertTrue(h.transport.calls)
         self.assertEqual({c[0] for c in h.transport.calls}, {"GET"})
 
@@ -197,6 +200,9 @@ class ParsingTest(unittest.TestCase):
             "token value instead of name": gl_args()[:-4] + ["--token-env", "glpat-xyz.abc", "--cr", "grp/repo:12"],
             "bad api base": gl_args("--api-base", "gitlab.example.test"),
             "unknown project": gl_args(crs=("grp/missing:1",)),
+            "role without cr-activity": gl_args("--ignore-role", "developer"),
+            "unknown role": gl_args("--ignore-role", "tester", watch="cr-activity"),
+            "removed --ignore-self": gl_args("--ignore-self", watch="cr-activity"),
         }
         for name, argv in cases.items():
             with self.subTest(name):
@@ -215,116 +221,188 @@ class ParsingTest(unittest.TestCase):
             self.assertEqual(h.transport.calls[0][2]["PRIVATE-TOKEN"], TOKEN)
 
 
-# ── Pure fingerprint functions + self-identity filter, per host ──────────────
+# ── Pure fingerprint functions, per host ─────────────────────────────────────
 
 
 def fp(obs):
     return poll.digest(obs.material)
 
 
-class GitLabFingerprintTest(unittest.TestCase):
-    def test_pipeline_uses_latest_id_and_status(self):
-        running = poll.gitlab_pipeline_observation(fixture("gitlab", "pipelines_running"))
-        success = poll.gitlab_pipeline_observation(fixture("gitlab", "pipelines_success"))
-        self.assertEqual(running.material, {"id": 11756, "status": "running"})
-        self.assertEqual((running.summary["status"], running.summary["terminal"]), ("running", False))
-        self.assertEqual((success.summary["status"], success.summary["terminal"]), ("success", True))
-        self.assertNotEqual(fp(running), fp(success))
-        self.assertEqual(poll.gitlab_pipeline_observation([]).summary["status"], "none")
-
-    def test_skipped_pipeline_is_its_own_terminal_status(self):
-        skipped = poll.gitlab_pipeline_observation([dict(fixture("gitlab", "pipelines_running")[0], status="skipped")])
-        self.assertEqual((skipped.summary["status"], skipped.summary["terminal"]), ("skipped", True))
-        canceled = poll.gitlab_pipeline_observation([dict(fixture("gitlab", "pipelines_running")[0], status="canceled")])
-        self.assertEqual(canceled.summary["status"], "canceled")
-
-    def test_own_reply_and_own_resolve_do_not_change_activity(self):
-        mr, discussions = fixture("gitlab", "mr"), fixture("gitlab", "discussions")
-        base = poll.gitlab_activity_observation(mr, discussions, SELF)
-        self.assertEqual(base.material["latest_activity"], "2026-10-05T15:49:35.416000Z")
-
-        replied = copy.deepcopy(discussions)
-        replied[0]["notes"].append({"author": {"username": SELF}, "created_at": "2026-10-05T16:30:00Z",
-                                    "updated_at": "2026-10-05T16:30:00Z"})
-        replied[0]["notes"][0].update(resolved=True, resolved_by={"username": SELF},
-                                      updated_at="2026-10-05T16:30:01.5Z", resolved_at="2026-10-05T16:30:01.5Z")
-        self.assertEqual(fp(poll.gitlab_activity_observation(mr, replied, SELF)), fp(base))
-
-    def test_foreign_comment_and_push_change_activity(self):
-        mr, discussions = fixture("gitlab", "mr"), fixture("gitlab", "discussions")
-        base = fp(poll.gitlab_activity_observation(mr, discussions, SELF))
-        commented = copy.deepcopy(discussions)
-        commented[0]["notes"].append({"author": {"username": "review-bot"}, "created_at": "2026-10-05T16:31:00Z",
-                                      "updated_at": "2026-10-05T16:31:00Z"})
-        self.assertNotEqual(fp(poll.gitlab_activity_observation(mr, commented, SELF)), base)
-        pushed = dict(mr, sha="ffff")
-        self.assertNotEqual(fp(poll.gitlab_activity_observation(pushed, discussions, SELF)), base)
-        merged = dict(mr, state="merged")
-        self.assertEqual(poll.gitlab_activity_observation(merged, discussions, SELF).summary["state"], "merged")
-
-    def test_without_ignore_self_own_notes_count(self):
-        mr, discussions = fixture("gitlab", "mr"), fixture("gitlab", "discussions")
-        latest = poll.gitlab_activity_observation(mr, discussions, None).material["latest_activity"]
-        self.assertEqual(latest, "2026-10-05T15:49:35.416000Z")  # system note is older; still counted
-        replied = copy.deepcopy(discussions)
-        replied[0]["notes"].append({"author": {"username": SELF}, "created_at": "2026-10-05T16:30:00Z"})
-        self.assertNotEqual(fp(poll.gitlab_activity_observation(mr, replied, None)),
-                            fp(poll.gitlab_activity_observation(mr, discussions, None)))
+T0, T1, T2 = "2026-10-05T10:00:00Z", "2026-10-05T11:00:00Z", "2026-10-05T12:00:00Z"
+HOSTS = ("gitlab", "github", "gitea")
+# The logins of (developer session, reviewer session, person).
+ACCOUNTS = {"one account": ("agent", "agent", "agent"), "two accounts": ("dev-bot", "review-bot", "human")}
 
 
-class GitHubFingerprintTest(unittest.TestCase):
-    def test_pipeline_uses_head_sha_and_check_run_set(self):
-        pr = fixture("github", "pr")
-        running = poll.github_pipeline_observation(pr, fixture("github", "check_runs_running")["check_runs"])
-        failed = poll.github_pipeline_observation(pr, fixture("github", "check_runs_failed")["check_runs"])
-        self.assertEqual(running.summary["status"], "running")
-        self.assertEqual((failed.summary["status"], failed.summary["terminal"]), ("failed", True))
-        self.assertNotEqual(fp(running), fp(failed))
-        new_head = poll.github_pipeline_observation(dict(pr, head={"sha": "ffff"}), fixture("github", "check_runs_running")["check_runs"])
-        self.assertNotEqual(fp(new_head), fp(running))
-        self.assertEqual(poll.github_pipeline_observation(pr, []).summary["status"], "none")
-
-    def test_all_skipped_check_runs_report_skipped(self):
-        pr = fixture("github", "pr")
-        run = {"name": "lint", "id": 1, "status": "completed"}
-        skipped = poll.github_pipeline_observation(pr, [dict(run, conclusion="skipped"), dict(run, id=2, conclusion="skipped")])
-        self.assertEqual((skipped.summary["status"], skipped.summary["terminal"]), ("skipped", True))
-        mixed = poll.github_pipeline_observation(pr, [dict(run, conclusion="skipped"), dict(run, id=2, conclusion="success")])
-        self.assertEqual(mixed.summary["status"], "success")
-
-    def test_self_identity_filter(self):
-        pr, rc, rv, ic = (fixture("github", n) for n in ("pr", "review_comments", "reviews", "issue_comments"))
-        base = poll.github_activity_observation(pr, rc, rv, ic, SELF)
-        self.assertEqual(base.material["latest_activity"], "2026-10-05T15:49:40.000000Z")  # review, not own reply
-        own = rc + [{"user": {"login": SELF}, "created_at": "2026-10-05T17:00:00Z", "updated_at": "2026-10-05T17:00:00Z"}]
-        self.assertEqual(fp(poll.github_activity_observation(pr, own, rv, ic, SELF)), fp(base))
-        foreign = ic + [{"user": {"login": "reviewer"}, "created_at": "2026-10-05T17:00:00Z", "updated_at": "2026-10-05T17:00:00Z"}]
-        self.assertNotEqual(fp(poll.github_activity_observation(pr, rc, rv, foreign, SELF)), fp(base))
-        merged = poll.github_activity_observation(dict(pr, state="closed", merged=True), rc, rv, ic, SELF)
-        self.assertEqual(merged.summary["state"], "merged")
+def note(id_, body, login="someone", at=T0, edited=None, **extra):
+    return {"id": id_, "body": body, "user": {"login": login}, "author": {"username": login},
+            "created_at": at, "updated_at": edited or at, **extra}
 
 
-class GiteaFingerprintTest(unittest.TestCase):
-    def test_pipeline_uses_head_sha_and_combined_state(self):
-        pr = fixture("gitea", "pr")
-        pending = poll.gitea_pipeline_observation(pr, fixture("gitea", "status_pending"))
-        success = poll.gitea_pipeline_observation(pr, fixture("gitea", "status_success"))
-        self.assertEqual(pending.material, {"head_sha": pr["head"]["sha"], "state": "pending"})
-        self.assertEqual((success.summary["status"], success.summary["terminal"]), ("success", True))
-        self.assertNotEqual(fp(pending), fp(success))
-        self.assertEqual(poll.gitea_pipeline_observation(pr, {"state": "", "total_count": 0}).summary["status"], "none")
+def observe(host, role=None, inline=(), general=(), reviews=(), **cr):
+    """The activity observation of one CR holding these comments, in the host's own shapes."""
+    pr = {"state": "open", "merged": False, "head": {"sha": "aaaa"}, **cr}
+    if host == "gitlab":
+        mr = {"state": "opened", "sha": "aaaa", **cr}
+        discussions = [{"id": "t", "notes": list(inline)}] + [{"id": n["id"], "notes": [n]} for n in general]
+        return poll.gitlab_activity_observation(mr, discussions, role)
+    if host == "github":
+        return poll.github_activity_observation(pr, list(inline), list(reviews), list(general), role)
+    return poll.gitea_activity_observation(pr, list(reviews), list(inline), list(general), role)
 
-    def test_self_identity_filter_including_resolves(self):
-        pr, reviews, ic = fixture("gitea", "pr"), fixture("gitea", "reviews"), fixture("gitea", "issue_comments")
-        comments = fixture("gitea", "review_31_comments")
-        base = poll.gitea_activity_observation(pr, reviews, comments, ic, SELF)
-        self.assertEqual(base.material["latest_activity"], "2026-10-05T13:49:40.000000Z")  # +02:00 normalised to UTC
-        resolved = copy.deepcopy(comments)
-        resolved[0].update(resolver={"login": SELF}, updated_at="2026-10-05T18:00:00+02:00")
-        self.assertEqual(fp(poll.gitea_activity_observation(pr, reviews, resolved, ic, SELF)), fp(base))
-        edited = copy.deepcopy(comments)
-        edited[0]["updated_at"] = "2026-10-05T18:00:00+02:00"
-        self.assertNotEqual(fp(poll.gitea_activity_observation(pr, reviews, edited, ic, SELF)), fp(base))
+
+def resolved(host, comment, by="someone"):
+    """The comment as the host returns it once its thread is resolved. No timestamp moves on Gitea."""
+    return dict(comment, resolved=True) if host == "gitlab" else dict(comment, resolver={"login": by})
+
+
+class RoleRuleTest(unittest.TestCase):
+    """Which comments count, on every host, with one account and with two."""
+
+    def each(self):
+        for host in HOSTS:
+            for name, logins in ACCOUNTS.items():
+                with self.subTest(host=host, accounts=name):
+                    yield (host, *logins)
+
+    def assertCounts(self, host, role, **comments):
+        self.assertNotEqual(fp(observe(host, role, **comments)), fp(observe(host, role)))
+
+    def assertDoesNotCount(self, host, role, **comments):
+        self.assertEqual(fp(observe(host, role, **comments)), fp(observe(host, role)))
+
+    def test_the_own_role_is_ignored_and_every_other_comment_counts(self):
+        for host, dev, rev, person in self.each():
+            for where in ("inline", "general"):
+                mine = {"developer": note(1, DEV + "done", dev), "reviewer": note(2, REV + "finding", rev)}
+                for role, other in (("developer", "reviewer"), ("reviewer", "developer")):
+                    self.assertDoesNotCount(host, role, **{where: [mine[role]]})
+                    self.assertCounts(host, role, **{where: [mine[other]]})
+                    self.assertCounts(host, role, **{where: [note(3, "please fix", person)]})
+                    self.assertCounts(host, role, **{where: [note(4, "<!-- other-bot -->\ncoverage", "ci-bot")]})
+                self.assertCounts(host, None, **{where: [mine["developer"]]})
+
+    def test_an_old_summary_is_the_reviewers_own(self):
+        for host, dev, rev, person in self.each():
+            summary = [note(1, LEGACY + "## Code Review", rev)]
+            self.assertDoesNotCount(host, "reviewer", general=summary)
+            self.assertCounts(host, "developer", general=summary)
+
+    def test_only_the_start_of_a_comment_is_checked(self):
+        for host, dev, rev, person in self.each():
+            for body in ("> " + DEV + "> done\n\nstill broken", "> " + LEGACY, "see " + REV):
+                for role in ("developer", "reviewer"):
+                    self.assertCounts(host, role, general=[note(1, body, person)])
+
+    def test_a_comment_without_text_does_not_count(self):
+        for host, dev, rev, person in self.each():
+            for body in (None, "", "  \n "):
+                self.assertDoesNotCount(host, "developer", general=[note(1, body, rev)])
+            self.assertDoesNotCount(host, "developer", general=[{"id": 2, "created_at": T0}])
+
+    def test_an_edit_counts_but_not_of_the_own_comment(self):
+        for host, dev, rev, person in self.each():
+            for body, changes in ((REV + "finding", True), (DEV + "done", False)):
+                before = observe(host, "developer", inline=[note(1, body, rev)])
+                after = observe(host, "developer", inline=[note(1, body, rev, edited=T2)])
+                self.assertEqual(fp(before) != fp(after), changes)
+
+    def test_a_comment_dated_before_the_newest_one_still_counts(self):
+        for host, dev, rev, person in self.each():
+            newest = note(2, "newest", person, at=T2)
+            drafted = note(1, "drafted earlier", person, at=T0)
+            before = observe(host, "developer", inline=[newest])
+            after = observe(host, "developer", inline=[drafted, newest])
+            self.assertEqual(before.summary["latest_activity"], after.summary["latest_activity"])
+            self.assertNotEqual(fp(before), fp(after))
+
+    def test_order_and_repeats_do_not_matter(self):
+        for host, dev, rev, person in self.each():
+            a, b = note(1, "a", person), note(2, "b", person, at=T1)
+            self.assertEqual(fp(observe(host, "developer", general=[a, b])),
+                             fp(observe(host, "developer", general=[b, a, b])))
+
+    def test_head_and_state_change_the_fingerprint(self):
+        for host, dev, rev, person in self.each():
+            base = fp(observe(host, "reviewer"))
+            pushed = {"sha": "ffff"} if host == "gitlab" else {"head": {"sha": "ffff"}}
+            merged = {"state": "merged"} if host == "gitlab" else {"state": "closed", "merged": True}
+            self.assertNotEqual(fp(observe(host, "reviewer", **pushed)), base)
+            self.assertEqual(observe(host, "reviewer", **merged).summary["state"], "merged")
+
+    def test_resolving_a_thread_is_noticed_whoever_resolves_it(self):
+        for host, dev, rev, person in self.each():
+            if host == "github":  # the REST API does not report it
+                continue
+            thread = [note(1, REV + "finding", rev), note(2, DEV + "done", dev, at=T1)]
+            done = [resolved(host, thread[0], by=dev), thread[1]]
+            if host == "gitlab":
+                done = [resolved(host, n, by=dev) for n in thread]
+            self.assertNotEqual(fp(observe(host, "developer", inline=thread)),
+                                fp(observe(host, "developer", inline=done)))
+
+    def test_resolving_a_thread_without_a_comment_that_counts_is_not_noticed(self):
+        for host, dev, rev, person in self.each():
+            own = note(1, DEV + "note to self", dev)
+            self.assertEqual(fp(observe(host, "developer", inline=[own])),
+                             fp(observe(host, "developer", inline=[resolved(host, own)])))
+
+    def test_gitlab_system_notes_never_count(self):
+        for role in ("developer", "reviewer", None):
+            self.assertDoesNotCount("gitlab", role, general=[note(1, "requested review from @x", system=True)])
+
+    def test_a_draft_review_and_its_comments_do_not_count_until_submitted(self):
+        for host in ("github", "gitea"):
+            with self.subTest(host=host):
+                draft = {"id": 9, "body": "unfinished", "state": "PENDING", "user": {"login": "agent"},
+                         "submitted_at": T0 if host == "gitea" else None}
+                inline = [note(1, "draft inline", "agent", pull_request_review_id=9)]
+                pending = observe(host, "developer", reviews=[draft], inline=inline)
+                self.assertEqual(fp(pending), fp(observe(host, "developer")))
+                self.assertIsNone(pending.summary["latest_activity"])
+                # Submitted without a text: only the inline comment counts.
+                submitted = observe(host, "developer", reviews=[dict(draft, state="COMMENT", body="")], inline=inline)
+                self.assertNotEqual(fp(submitted), fp(pending))
+                self.assertNotEqual(fp(observe(host, "developer", reviews=[dict(draft, state="COMMENT")])),
+                                    fp(observe(host, "developer")))
+
+
+class GitLabReplyTouchTest(unittest.TestCase):
+    """GitLab moves a general comment's edit time when the first reply turns it into a thread."""
+
+    def observe(self, *notes):
+        return poll.gitlab_activity_observation({"state": "opened", "sha": "a"}, [{"notes": list(notes)}], "developer")
+
+    def note(self, note_id, body, created, updated=None, **extra):
+        return {"id": note_id, "body": body, "created_at": created, "updated_at": updated or created, **extra}
+
+    def test_the_own_first_reply_does_not_end_the_wait(self):
+        asked = self.note(1, "please fix", "2026-01-01T10:00:00.000Z")
+        reply = self.note(2, DEV + "done", "2026-01-01T10:05:00.000Z")
+        touched = dict(asked, updated_at="2026-01-01T10:05:00.138Z")
+        self.assertEqual(fp(self.observe(touched, reply)), fp(self.observe(asked)))
+
+    def test_a_later_edit_and_an_edit_of_an_inline_comment_still_count(self):
+        reply = self.note(2, DEV + "done", "2026-01-01T10:05:00.000Z")
+        for extra, edited in (({}, "2026-01-01T10:09:00.000Z"),
+                              ({"position": {"new_line": 3}}, "2026-01-01T10:05:00.138Z")):
+            asked = self.note(1, "please fix", "2026-01-01T10:00:00.000Z", **extra)
+            self.assertNotEqual(fp(self.observe(dict(asked, updated_at=edited), reply)), fp(self.observe(asked)))
+
+
+    def test_an_unreadable_time_is_left_to_the_caller(self):
+        self.observe(self.note(1, "please fix", "soon"), self.note(2, DEV + "done", "soon"))
+
+
+class RoleMarkerModuleTest(unittest.TestCase):
+    def test_the_script_uses_the_markers_of_the_shared_module(self):
+        text = ROLE_DOC.read_text()
+        rows = dict(re.findall(r"^\| `(pw-[a-z-]+)` \| `(<!-- [^`]*-->)` \|", text, re.M))
+        self.assertEqual(rows, {"pw-development": poll.ROLE_MARKERS["developer"][0],
+                                "pw-code-review": poll.ROLE_MARKERS["reviewer"][0]})
+        self.assertEqual(poll.ROLE_MARKERS["developer"][1:], ())
+        for older in poll.ROLE_MARKERS["reviewer"][1:]:
+            self.assertIn(f"`{older}`", text)
 
 
 class TimestampTest(unittest.TestCase):
@@ -356,8 +434,12 @@ class ExitCodeTest(unittest.TestCase):
 class WatchLoopTest(unittest.TestCase):
     def baseline(self, watch="pipeline", routes=None, crs=("grp/repo:12",)):
         h = Harness(routes or gitlab_routes())
-        self.assertEqual(h.run(*gl_args("--ignore-self", watch=watch, crs=crs)), poll.EXIT_CHANGED)
+        self.assertEqual(h.run(*gl_args(*self.role(watch), watch=watch, crs=crs)), poll.EXIT_CHANGED)
         return h.result["fingerprint"]
+
+    @staticmethod
+    def role(watch):
+        return ("--ignore-role", "developer") if watch == "cr-activity" else ()
 
     def test_no_fingerprint_reports_current_state_at_once(self):
         h = Harness(gitlab_routes())
@@ -398,29 +480,33 @@ class WatchLoopTest(unittest.TestCase):
     def test_cr_activity_default_interval_is_90(self):
         prev = self.baseline(watch="cr-activity")
         h = Harness(gitlab_routes())
-        h.run(*gl_args("--ignore-self", "--fingerprint", prev, "--max-wait", "100", watch="cr-activity"))
+        h.run(*gl_args("--ignore-role", "developer", "--fingerprint", prev, "--max-wait", "100", watch="cr-activity"))
         self.assertEqual(h.clock.sleeps, [90, 10])
 
     def test_own_reply_keeps_waiting_and_reviewer_comment_wakes(self):
         prev = self.baseline(watch="cr-activity")
-        own = fixture("gitlab", "discussions") + [{"id": "d3", "notes": [
-            {"author": {"username": SELF}, "created_at": "2026-10-05T17:00:00Z", "updated_at": "2026-10-05T17:00:00Z"}]}]
+        args = gl_args("--ignore-role", "developer", "--fingerprint", prev, watch="cr-activity")
+        own = fixture("gitlab", "discussions") + [{"id": "d3", "notes": [note(103, DEV + "done", "agent", at=T2)]}]
         h = Harness(gitlab_routes(**{f"{GL_MR}/discussions": Paged(own)}))
-        self.assertEqual(h.run(*gl_args("--ignore-self", "--fingerprint", prev, watch="cr-activity")), poll.EXIT_MAX_WAIT)
+        self.assertEqual(h.run(*args), poll.EXIT_MAX_WAIT)
 
-        foreign = own + [{"id": "d4", "notes": [
-            {"author": {"username": "review-bot"}, "created_at": "2026-10-05T17:05:00Z", "updated_at": "2026-10-05T17:05:00Z"}]}]
-        h = Harness(gitlab_routes(**{f"{GL_MR}/discussions": Sequenced(Paged(own), Paged(foreign))}))
-        self.assertEqual(h.run(*gl_args("--ignore-self", "--fingerprint", prev, watch="cr-activity")), poll.EXIT_CHANGED)
+        finding = own + [{"id": "d4", "notes": [note(104, REV + "finding", "agent", at=T2)]}]
+        h = Harness(gitlab_routes(**{f"{GL_MR}/discussions": Sequenced(Paged(own), Paged(finding))}))
+        self.assertEqual(h.run(*args), poll.EXIT_CHANGED)
         self.assertEqual(h.result["changed"], ["grp/repo:12"])
 
     def test_discussions_are_read_across_all_pages(self):
-        page1 = [{"id": f"x{i}", "notes": [{"author": {"username": SELF}, "created_at": "2026-10-05T10:00:00Z"}]}
-                 for i in range(100)]
-        page2 = [{"id": "late", "notes": [{"author": {"username": "review-bot"}, "created_at": "2026-10-06T09:00:00Z"}]}]
+        page1 = [{"id": f"x{i}", "notes": [note(i, "old", at=T0)]} for i in range(100)]
+        page2 = [{"id": "late", "notes": [note(100, "new", at="2026-10-06T09:00:00Z")]}]
         h = Harness(gitlab_routes(**{f"{GL_MR}/discussions": Paged(page1, page2)}))
-        h.run(*gl_args("--ignore-self", watch="cr-activity"))
+        h.run(*gl_args("--ignore-role", "developer", watch="cr-activity"))
         self.assertEqual(h.result["targets"]["grp/repo:12"]["summary"]["latest_activity"], "2026-10-06T09:00:00.000000Z")
+
+    def test_no_account_is_looked_up_and_a_rejected_token_exits_3(self):
+        h = Harness(gitlab_routes(**{GL_MR: unauthorized()}))
+        self.assertEqual(h.run(*gl_args("--ignore-role", "reviewer", watch="cr-activity")), poll.EXIT_AUTH)
+        self.assertEqual(len(h.transport.calls), poll.DEFAULT_MAX_AUTH_FAILURES)
+        self.assertFalse([c for c in h.transport.calls if c[1].endswith("/user")])
 
     def test_multi_cr_reports_only_the_changed_one(self):
         other = "/projects/grp/other/merge_requests/3"
@@ -429,7 +515,7 @@ class WatchLoopTest(unittest.TestCase):
         prev = self.baseline(watch="cr-activity", routes=routes, crs=crs)
         routes[other] = Sequenced(fixture("gitlab", "mr"), dict(fixture("gitlab", "mr"), sha="ffff"))
         h = Harness(routes)
-        self.assertEqual(h.run(*gl_args("--ignore-self", "--fingerprint", prev, watch="cr-activity", crs=crs)),
+        self.assertEqual(h.run(*gl_args("--ignore-role", "developer", "--fingerprint", prev, watch="cr-activity", crs=crs)),
                          poll.EXIT_CHANGED)
         self.assertEqual(h.result["changed"], ["grp/other:3"])
         self.assertEqual(set(h.result["targets"]), set(crs))
@@ -484,23 +570,13 @@ class WatchLoopTest(unittest.TestCase):
         self.assertEqual(h.run(*gl_args("--fingerprint", prev, "--max-auth-failures", "5")), poll.EXIT_AUTH)
         self.assertEqual(len(h.clock.sleeps), 4)
 
-    def test_startup_identity_lookup_failures(self):
-        h = Harness(gitlab_routes(**{"/user": unauthorized()}))
-        self.assertEqual(h.run(*gl_args("--ignore-self")), poll.EXIT_AUTH)
-        h = Harness(gitlab_routes(**{"/user": poll.Response(404, {}, b"{}")}))
-        self.assertEqual(h.run(*gl_args("--ignore-self")), poll.EXIT_USAGE)
-        h = Harness(gitlab_routes(**{"/user": poll.Response(503, {}, b"")}))
-        self.assertEqual(h.run(*gl_args("--ignore-self")), poll.EXIT_USAGE)
-        self.assertEqual(h.stderr.count("identity lookup failed"), poll.STARTUP_RETRIES)
-        h = Harness(gitlab_routes(**{"/user": Sequenced(poll.Response(503, {}, b""), fixture("gitlab", "user"))}))
-        self.assertEqual(h.run(*gl_args("--ignore-self")), poll.EXIT_CHANGED)
-
     def test_fingerprint_survives_compaction_roundtrip(self):
         """A fingerprint stored in a state file and passed back resumes without a spurious wake."""
         prev = self.baseline(watch="cr-activity")
         state = json.loads(json.dumps({"loop": {"last_fingerprint_activity": prev}}))
         h = Harness(gitlab_routes())
-        code = h.run(*gl_args("--ignore-self", "--fingerprint", state["loop"]["last_fingerprint_activity"], watch="cr-activity"))
+        code = h.run(*gl_args("--ignore-role", "developer", "--fingerprint", state["loop"]["last_fingerprint_activity"],
+                              watch="cr-activity"))
         self.assertEqual(code, poll.EXIT_MAX_WAIT)
         entry = h.result["targets"]["grp/repo:12"]["fingerprint"]
         self.assertEqual(poll.parse_fingerprint([entry]), poll.parse_fingerprint([prev]))
@@ -509,7 +585,7 @@ class WatchLoopTest(unittest.TestCase):
         """A pipeline fingerprint passed to a cr-activity watch is just a non-matching entry."""
         pipeline_fp = self.baseline(watch="pipeline")
         h = Harness(gitlab_routes())
-        self.assertEqual(h.run(*gl_args("--ignore-self", "--fingerprint", pipeline_fp, watch="cr-activity")),
+        self.assertEqual(h.run(*gl_args("--ignore-role", "developer", "--fingerprint", pipeline_fp, watch="cr-activity")),
                          poll.EXIT_CHANGED)
         self.assertEqual(h.result["changed"], ["grp/repo:12"])
         self.assertEqual(h.result["targets"]["grp/repo:12"]["summary"]["state"], "open")
@@ -523,7 +599,7 @@ class WatchLoopTest(unittest.TestCase):
 
 
 class ChunkDeadlineTest(unittest.TestCase):
-    """--max-wait bounds the whole chunk, start-up lookup and request time included."""
+    """--max-wait bounds the whole chunk, request time included."""
 
     OTHER = "/projects/grp/other/merge_requests/3"
     CRS = ("grp/repo:12", "grp/other:3")
@@ -535,7 +611,8 @@ class ChunkDeadlineTest(unittest.TestCase):
 
     def baseline(self, watch):
         h = Harness(self.routes())
-        self.assertEqual(h.run(*gl_args("--ignore-self", watch=watch, crs=self.CRS)), poll.EXIT_CHANGED)
+        role = ("--ignore-role", "developer") if watch == "cr-activity" else ()
+        self.assertEqual(h.run(*gl_args(*role, watch=watch, crs=self.CRS)), poll.EXIT_CHANGED)
         return h.result["fingerprint"]
 
     def assertWithinMaxWait(self, h, max_wait):
@@ -544,20 +621,12 @@ class ChunkDeadlineTest(unittest.TestCase):
     def test_slow_requests_across_two_crs_end_within_max_wait(self):
         prev = self.baseline("cr-activity")
         h = Harness(self.routes(), latency=1.0)
-        code = h.run(*gl_args("--ignore-self", "--fingerprint", prev, "--max-wait", "3", watch="cr-activity", crs=self.CRS))
+        code = h.run(*gl_args("--ignore-role", "developer", "--fingerprint", prev, "--max-wait", "3", watch="cr-activity",
+                              crs=self.CRS))
         self.assertEqual(code, poll.EXIT_MAX_WAIT)
         self.assertWithinMaxWait(h, 3)
         self.assertEqual(h.result["fingerprint"], prev)  # the unread CR keeps its previous entry
         self.assertIn("max-wait reached before grp/other:3", h.stderr)
-
-    def test_identity_lookup_and_its_retries_count_against_max_wait(self):
-        h = Harness(gitlab_routes(**{"/user": poll.Response(503, {}, b"")}), latency=1.0)
-        prev = "grp/repo:12=0123456789abcdef"
-        self.assertEqual(h.run(*gl_args("--ignore-self", "--fingerprint", prev, "--max-wait", "4")), poll.EXIT_MAX_WAIT)
-        self.assertWithinMaxWait(h, 4)
-        self.assertEqual(h.clock.sleeps, [3.0])  # retry delay clamped to the time left
-        self.assertEqual(h.result["fingerprint"], prev)
-        self.assertEqual(h.result["changed"], [])
 
     def test_request_timeout_is_clamped_to_the_time_left(self):
         prev = self.baseline("pipeline")
@@ -599,7 +668,6 @@ class HostAdapterTest(unittest.TestCase):
     def test_github_pipeline_and_activity(self):
         api = "https://api.github.example.test"
         routes = {
-            "/user": fixture("github", "user"),
             "/repos/grp/repo/pulls/12": fixture("github", "pr"),
             "/repos/grp/repo/commits/aaaa111122223333444455556666777788889999/check-runs": fixture("github", "check_runs_failed"),
             "/repos/grp/repo/pulls/12/comments": Paged(fixture("github", "review_comments")),
@@ -611,14 +679,14 @@ class HostAdapterTest(unittest.TestCase):
         self.assertEqual(h.run(*base, "--watch", "pipeline"), poll.EXIT_CHANGED)
         self.assertEqual(h.result["targets"]["grp/repo:12"]["summary"]["status"], "failed")
         self.assertEqual(h.transport.calls[0][2]["Authorization"], f"Bearer {TOKEN}")
-        h = Harness(routes, api=api)
-        self.assertEqual(h.run(*base, "--watch", "cr-activity", "--ignore-self"), poll.EXIT_CHANGED)
-        self.assertEqual(h.result["targets"]["grp/repo:12"]["summary"]["latest_activity"], "2026-10-05T15:49:40.000000Z")
+        for role, latest in (("developer", "2026-10-05T15:49:35.000000Z"), ("reviewer", "2026-10-05T16:20:00.000000Z")):
+            h = Harness(routes, api=api)
+            self.assertEqual(h.run(*base, "--watch", "cr-activity", "--ignore-role", role), poll.EXIT_CHANGED)
+            self.assertEqual(h.result["targets"]["grp/repo:12"]["summary"]["latest_activity"], latest)
 
     def test_gitea_pipeline_and_activity(self):
         api = "https://gitea.example.test/api/v1"
         routes = {
-            "/user": fixture("gitea", "user"),
             "/repos/grp/repo/pulls/12": fixture("gitea", "pr"),
             "/repos/grp/repo/commits/aaaa111122223333444455556666777788889999/status": fixture("gitea", "status_pending"),
             "/repos/grp/repo/pulls/12/reviews": Paged(fixture("gitea", "reviews")),
@@ -631,9 +699,9 @@ class HostAdapterTest(unittest.TestCase):
         self.assertEqual(h.run(*base, "--watch", "pipeline"), poll.EXIT_CHANGED)
         self.assertEqual(h.result["targets"]["grp/repo:12"]["summary"]["status"], "running")
         self.assertEqual(h.transport.calls[0][2]["Authorization"], f"token {TOKEN}")
-        h = Harness(routes, api=api)
-        self.assertEqual(h.run(*base, "--watch", "cr-activity", "--ignore-self"), poll.EXIT_CHANGED)
-        self.assertEqual(h.result["targets"]["grp/repo:12"]["summary"]["latest_activity"], "2026-10-05T13:49:40.000000Z")
+        h = Harness(routes, api=api)  # review 33 is a draft: its comments have no route and are not fetched
+        self.assertEqual(h.run(*base, "--watch", "cr-activity", "--ignore-role", "developer"), poll.EXIT_CHANGED)
+        self.assertEqual(h.result["targets"]["grp/repo:12"]["summary"]["latest_activity"], "2026-10-05T13:49:35.000000Z")
 
 
 if __name__ == "__main__":

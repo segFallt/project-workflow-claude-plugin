@@ -46,6 +46,14 @@ For OpenCode installation, updating and usage, see [OpenCode V2](#opencode-v2).
   { "permissions": { "allow": ["Bash(python3 */scripts/poll-until-change.py *)"] } }
   ```
 
+## Shared accounts
+
+`pw-development`, `pw-code-review` and a person can use the same repository host account. The two skills start their comments with a role marker and decide by it, not by the account, so each reacts to what the other or a person writes and not to its own comments.
+
+- GitHub and Gitea do not let an account approve its own pull request, so `pw-code-review` needs a second account in `REVIEW_TOKEN_ENV_VAR` to approve there.
+- A resolved thread ends a wait on GitLab and Gitea. GitHub's REST API does not report it, so it does not end one there.
+- A comment that quotes a marker still counts. A comment that starts with a marker is taken for that skill's own.
+
 ## Installation
 
 1. Register the marketplace directly from the git repository:

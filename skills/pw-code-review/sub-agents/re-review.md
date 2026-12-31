@@ -2,7 +2,7 @@
 
 ## Purpose
 
-This sub-agent is dispatched by the `pw-code-review` skill orchestrator during Phase 2 (Feedback Monitoring Loop). When a CR that previously received `request_changes` has new author activity (new commits or discussion replies), the orchestrator dispatches this sub-agent with the full diff, prior review findings, and all discussion threads. The sub-agent returns a structured JSON verdict which the orchestrator posts as a new numbered round summary comment on the CR.
+This sub-agent is dispatched by the `pw-code-review` skill orchestrator during Phase 2 (Feedback Monitoring Loop), and during Phase 1 for a CR that was reviewed before. When a CR that previously received `request_changes` has new author activity (new commits or discussion replies), the orchestrator dispatches this sub-agent with the full diff, prior review findings, and all discussion threads. The sub-agent returns a structured JSON verdict which the orchestrator posts as a new numbered round summary comment on the CR.
 
 ---
 
@@ -20,7 +20,7 @@ Dispatch the **Shared Prompt Template** in `./_common.md`, substituting the shar
   {findings array from most recent review — severity, file, line, message for each}
 
   ## Discussion Threads
-  {All discussion threads — for each thread: original comment, author, role, created_at, and any replies with their roles (developer agent, reviewer agent, or other). Include both resolved and unresolved threads.}
+  {All discussion threads — for each thread: original comment, author, role, created_at, and any replies with their roles (developer agent, reviewer agent, or other). Include both resolved and unresolved threads. On GitHub and Gitea, also the general comments of the CR: they are not threads, so they have no id to resolve or to reply to.}
   ```
 - `{review history clause}` — `, taking into account the prior review history` (the sentence reads "Review every changed file against the criteria, taking into account the prior review history.")
 - `{summary guidance}` — `2-3 sentence overview focusing on what has changed since the last review and your updated assessment`
@@ -54,5 +54,5 @@ Uses the **Shared Placeholder Reference Rows** in `./_common.md`, plus these Pha
 | Placeholder | Source | Description |
 |---|---|---|
 | `{review_round}` | Orchestrator fills in from tracking list | Current review round number (incremented before dispatch) |
-| `{findings array from most recent review}` | Orchestrator fills in from prior round's sub-agent output | severity, file, line, message for each finding from round `{review_round - 1}` |
-| `{discussion threads}` | Orchestrator fills in from `GET_CR_DISCUSSIONS` | All threads: original comment, author, role (`SKILL.md` Phase 2 step 4e), created_at, and any replies with their roles (resolved and unresolved) |
+| `{findings array from most recent review}` | Orchestrator fills in from prior round's sub-agent output, or in Phase 1 from the last summary | severity, file, line, message for each finding from round `{review_round - 1}` |
+| `{discussion threads}` | Orchestrator fills in from `GET_CR_DISCUSSIONS`, on GitHub and Gitea also from `GET_CR_COMMENTS` | All threads: original comment, author, role (`SKILL.md` Phase 2 step 4e), created_at, and any replies with their roles (resolved and unresolved); on GitHub and Gitea also the general comments |

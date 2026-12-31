@@ -206,7 +206,7 @@ describe("mid-turn tool end condition (chunked foreground waits)", () => {
     },
   });
   const POLL_PIPELINE = "python3 /p/scripts/poll-until-change.py --host gitlab --watch pipeline --cr g/r:1 --max-wait 540";
-  const POLL_ACTIVITY = "python3 /p/scripts/poll-until-change.py --host gitlab --watch cr-activity --cr g/r:1 --ignore-self";
+  const POLL_ACTIVITY = "python3 /p/scripts/poll-until-change.py --host gitlab --watch cr-activity --cr g/r:1 --ignore-role reviewer";
   const RESOLVE = `curl -s -X PUT -d '{"resolved": true}' "https://h/api/v4/projects/g%2Fr/merge_requests/1/discussions/abc"`;
   const end = { assistantMatches: "(?i)never", toolCommandMatches: "poll-until-change\\.py\\b.*--watch[ =]cr-activity" };
 
