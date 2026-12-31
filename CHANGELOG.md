@@ -5,6 +5,29 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.1.0] - Unreleased
+
+### Added
+
+- Skills also find the project configuration in `.project-workflows/`, and use it when it holds a `PROJECT.md`. Existing projects in `.claude/project-config/` need no change (#105).
+- Steps for [moving an existing project to `.project-workflows/`](https://github.com/segFallt/project-workflow-claude-plugin#moving-an-existing-project-to-project-workflows). The move is optional. If your project is moved, each person moves their own token file: `mv -n .claude/project-config/.env .project-workflows/.env` (#106).
+
+### Changed
+
+- New projects get their configuration in `.project-workflows/`. Everyone on such a project needs plugin version 2.1.0 or later. Projects that already have a configuration keep their folder. `pw-init` names any files left in `.claude/project-config/` that will not be read, and asks before it changes a guide that names another folder (#115).
+
+### Fixed
+
+- Sub-agents read the same configuration as the skill that starts them, also in a git worktree that has no copy of it (#105).
+
+### Security
+
+- `pw-init` now makes git ignore the access token file before it writes your token. In an existing project, update mode offers to add a missing rule, and it warns you when git already tracks the file (#104).
+
+### Known issues
+
+- On both tools, `pw-development` often does not show you that the merge request is ready, although it records that commit as reported. Before you tell it to merge, check on the merge request page that the head commit is the one you reviewed: the skill may otherwise merge a commit it never showed you (#97).
+
 ## [2.0.2] - 2026-12-30
 
 ### Fixed
