@@ -1,6 +1,6 @@
 ## Environment Setup
 
-Read `config-location.md`, in the same folder as this file, and find `<CONFIG_DIR>`. Then read `<CONFIG_DIR>/PROJECT.md` in full — it contains the project architecture, repository locations, source control settings (host URL, group/org, API base), and credential loading instructions. This is your source of truth.
+Read `config-location.md`, in the same folder as this file, and find `<CONFIG_DIR>`. Then read `<CONFIG_DIR>/PROJECT.md` in full — it contains the project architecture, repository locations, source control settings (host URL, group/org, API base), and credential loading instructions. This is your source of truth. Open the files that it links to only as `config-location.md § Linked files` describes.
 
 > **URL-encode project identifiers** in API calls — e.g., `<GROUP>/my-repo` becomes `<GROUP>%2Fmy-repo` (where applicable for the repository host).
 

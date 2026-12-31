@@ -93,6 +93,16 @@ This creates the following files in `.project-workflows/`. A project that alread
 
 Populate these files with your project's details. All other skills read from them at runtime — no further configuration required.
 
+A section of `PROJECT.md` can link to a document instead of holding the text. A skill then opens the document only when it needs the section:
+
+```markdown
+## API Endpoints
+
+[API endpoints](api-endpoints.md)
+```
+
+A relative link starts at the folder of `PROJECT.md`. The document can be anywhere, also in another repository. Everyone on the project then needs plugin version 2.1.0 or later: older versions do not have this rule.
+
 `pw-init` also writes a short guide to the plugin into one instruction file: `AGENTS.md` if the project has one, otherwise `CLAUDE.md` or `.claude/CLAUDE.md` (it creates `CLAUDE.md` if there is neither). OpenCode does not read `.claude/CLAUDE.md`. Claude Code reads `AGENTS.md` by itself from version 2.1.277 (2.1.281 on Amazon Bedrock or with telemetry disabled), but not when a `CLAUDE.md`, `.claude/CLAUDE.md` or `CLAUDE.local.md` is in the project folder or above it; `pw-init` then offers to add an `@AGENTS.md` import line.
 
 ## Moving an existing project to `.project-workflows/`

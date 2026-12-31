@@ -1,6 +1,6 @@
 # Software Design Document — Progressive Disclosure Across Coordinator Skills
 
-> Documents how this plugin's skills apply progressive disclosure and the Layer-3 file taxonomy that governs where relocated skill content belongs. This is the canonical home for the `references/` convention; the `STANDARDS.md` progressive-disclosure row and individual skill bodies point here. No user-facing behaviour change — this is a structural/authoring convention, so an SDD (not a PRD) is the right tier under the `standard` documentation profile.
+> Documents how this plugin's skills apply progressive disclosure and the Layer-3 file taxonomy that governs where relocated skill content belongs. This is the canonical home for the `references/` convention; the `STANDARDS.md` progressive-disclosure row and individual skill bodies point here. The layers inside the plugin change nothing for users: they are a structural/authoring convention, so an SDD (not a PRD) is the right tier under the `standard` documentation profile. The part that users see, [links in their `PROJECT.md`](#the-users-project), is a requirement of the [multi-tool support PRD](../product/multi-tool-support.md#project-configuration).
 
 ## Overview
 
@@ -60,6 +60,19 @@ The narrow reading to avoid: "`templates/` is only for files carrying `REPLACE T
 3. At each step, the coordinator follows only the pointers that step needs — an output **template** at its emitting step, a **reference** procedure on first entry to that phase, a **sub-agent** prompt when it delegates, a **shared** module when a cross-cutting concern applies.
 4. Detail behind un-reached pointers (e.g. an error-handling reference on a run with no failures, or Update-Mode detail on a fresh-setup run) is **never loaded**.
 
+## The user's project
+
+The same layering applies to the configuration of a user's project:
+
+| Layer | What it is | When it loads |
+|-------|-----------|---------------|
+| Manifest | `PROJECT.md`: short facts and, if the project wants one, a table at the top that says what to read for which task | In full, by every skill that uses the configuration |
+| Linked files | The details of a section, in a file beside `PROJECT.md` or anywhere else. The section keeps only a link | When a step needs the section, or the table says so |
+
+The rule that skills follow is in [`shared/config-location.md § Linked files`](../../shared/config-location.md#linked-files). Sub-agents do not read the shared modules, so each prompt file that names `PROJECT.md` carries a short form of it. The testing skills dispatch test writing and linting without a prompt file, and give the repository's commands in the dispatch.
+
+A user writes the links by hand: `pw-init` does not create them. A `PROJECT.md` that holds everything itself works as before, so the config version does not change.
+
 ## Interfaces & contracts
 
 - **Pointer idiom.** L2 references L3 with a one-line `Read …` pointer carrying a repo-relative path: `./templates/<x>.md`, `./references/<x>.md`, `./sub-agents/<x>.md` (relative to the skill directory) or `../../shared/<x>.md` (repo root). Replacing an inlined block with its pointer at the exact step is the mechanical form of a retrofit.
@@ -106,7 +119,7 @@ Then replace the block in `SKILL.md` with a one-line `Read …` pointer at the s
 
 ## Alternatives considered
 
-- **A PRD instead of an SDD.** Rejected — there is no user-facing product behaviour change; this is an internal structural/authoring convention. The `standard` profile maps non-trivial design with no product surface to an SDD.
+- **A PRD instead of an SDD.** Rejected — the layering is an internal structural/authoring convention. What users see of it, linked files, is a requirement in the multi-tool support PRD. The `standard` profile maps non-trivial design with no product surface to an SDD.
 - **A one-line note in `PROJECT.md`.** Rejected — the taxonomy and its borderline rules need more than a sentence, and belong in a discoverable design doc registered in the doc index rather than buried in project config.
 - **Two Layer-3 homes (`templates/` + `sub-agents/`), folding references into templates.** Rejected — prose/procedure and reproduced shapes are different kinds with different tests; collapsing them reintroduces the "templates = fill-in only" confusion this taxonomy exists to remove.
 - **A whole-plugin architecture doc.** Deferred — scoped to this initiative to keep it right-sized.
