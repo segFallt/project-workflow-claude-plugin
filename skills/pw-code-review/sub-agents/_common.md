@@ -7,7 +7,7 @@ Shared scaffold for `initial-review.md` (Phase 1) and `re-review.md` (Phase 2). 
 Dispatch a sub-agent with this prompt, substituting all `{placeholder}` values — the shared ones below and the delta values defined in the referencing sub-agent file — and pass `model` resolved for the delta `{tier key}` per `shared/model-tiering.md` (omit when it resolves to `inherit`):
 
 ```
-You are a code reviewer for the project described in `.claude/project-config/PROJECT.md`.
+You are a code reviewer for the project described in `{config_dir}/PROJECT.md`.
 
 ## CR Details
 - **Title:** {title}
@@ -68,13 +68,14 @@ Rules:
 
 | Placeholder | Source | Description |
 |---|---|---|
+| `{config_dir}` | Orchestrator fills in | Full path of `<CONFIG_DIR>` |
 | `{title}` | Orchestrator fills in from `GET_CR` | CR title |
 | `{author.name}` | Orchestrator fills in from `GET_CR` | Author display name |
 | `{author.username}` | Orchestrator fills in from `GET_CR` | Author username/handle |
 | `{source_branch}` | Orchestrator fills in from `GET_CR` | Source/feature branch name |
 | `{target_branch}` | Orchestrator fills in from `GET_CR` | Target/base branch name |
 | `{web_url}` | Orchestrator fills in from `GET_CR` | Web URL of the CR |
-| `{repo-specific section from PROJECT.md}` | Orchestrator extracts from `.claude/project-config/PROJECT.md` | The section for the repo this CR belongs to |
+| `{repo-specific section from PROJECT.md}` | Orchestrator extracts from `<CONFIG_DIR>/PROJECT.md` | The section for the repo this CR belongs to |
 | `{changes array}` | Orchestrator fills in from `GET_CR_DIFF` | Full diff: old_path, new_path, and diff per changed file |
 | `{linked issue content}` | Orchestrator fills in from `GET_CR_LINKED_ISSUES` | Title, description, labels, and URL of each linked issue, or "No linked issue." |
-| `{universal criteria + repo-specific criteria}` | Orchestrator reads from `.claude/project-config/STANDARDS.md` (optional) | Universal Principles plus the relevant repo `## {repo}` section, **each row including its `Severity`** (the finding's floor). When the file is absent, pass `"No STANDARDS.md configured — use your own severity judgment."` |
+| `{universal criteria + repo-specific criteria}` | Orchestrator reads from `<CONFIG_DIR>/STANDARDS.md` (optional) | Universal Principles plus the relevant repo `## {repo}` section, **each row including its `Severity`** (the finding's floor). When the file is absent, pass `"No STANDARDS.md configured — use your own severity judgment."` |

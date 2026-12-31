@@ -13,4 +13,4 @@
 | Docker build fails | Check Dockerfile, ensure multi-stage build context has all required files |
 | Playwright browser fails to launch | Verify Chromium installed: `npx playwright install --with-deps chromium`. Check `/tmp` has space (`df -h /tmp`). If sandbox errors occur, ensure running as non-root user `vscode`. |
 
-Container names used in log/health commands are the service containers defined in `.claude/project-config/TEST-MATRIX.md`. Substitute `<SERVICE_CONTAINER>` with the actual container name for the service being diagnosed.
+Container names used in log/health commands are the service containers defined in `<CONFIG_DIR>/TEST-MATRIX.md`. Substitute `<SERVICE_CONTAINER>` with the actual container name for the service being diagnosed.

@@ -1,4 +1,4 @@
-Read `.claude/project-config/PROJECT.md § Source Control` to determine the repository host: GitLab → `gitlab`, GitHub → `github`, Gitea → `gitea`. Then set:
+Read `<CONFIG_DIR>/PROJECT.md § Source Control` to determine the repository host: GitLab → `gitlab`, GitHub → `github`, Gitea → `gitea`. Then set:
 
 ```sh
 API_SKILL="<plugin root stated by the invoking skill>/skills/pw-<host>-api/SKILL.md"

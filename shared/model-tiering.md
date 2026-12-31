@@ -21,7 +21,7 @@ A project overrides these per key in `PROJECT.md § Agent Model Tiering`. Partia
 
 Every Agent-tool dispatch passes `model` resolved for its tier key as below; omit the parameter when it resolves to `inherit`. Never pick a sub-agent model any other way. Apply in order; the first step that decides wins:
 
-1. **Project override.** Read `.claude/project-config/PROJECT.md § Agent Model Tiering`. If it lists the key, use that value as-is (not capped).
+1. **Project override.** Read `<CONFIG_DIR>/PROJECT.md § Agent Model Tiering`. If it lists the key, use that value as-is (not capped).
 2. **User setting.** Run `printenv CLAUDE_CODE_SUBAGENT_MODEL`. If it prints a value other than `inherit`, omit `model` so the user's setting applies.
 3. **Plugin default, capped.** Use the key's default above, but if it is a higher tier than your session model (the model named in your system prompt; `haiku` < `sonnet` < `opus`), use `inherit`. If you cannot name or rank your session model, use `inherit`.
 4. **`inherit`** means omit `model`; the Agent tool accepts model names only.

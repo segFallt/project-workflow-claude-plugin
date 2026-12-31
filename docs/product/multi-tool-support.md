@@ -69,6 +69,10 @@ Requirements 5 to 8 are instructions to the model. No code in the plugin enforce
 | Repeating a skill | `/loop` | `/automation` |
 | Instruction file | Reads `AGENTS.md` from version 2.1.277, unless a `CLAUDE.md` file takes its place | Reads `AGENTS.md`, and `CLAUDE.md` in folders without one. Observed on 2.7.0: does not read `.claude/CLAUDE.md` or follow `@` imports |
 
+### Project configuration
+
+15. A project has one configuration, in `.project-workflows/` or `.claude/project-config/`, and both tools read it. The skills use `.project-workflows/` when it holds a `PROJECT.md`, otherwise `.claude/project-config/`. When both hold one, the user is told that the other is not read. When neither does, a skill that needs the configuration stops, names the folder it looked in, and says to start the session in the project root if the project is already configured, otherwise to run `pw-init`. `pw-init` sets up a new project in `.claude/project-config/`.
+
 ## Acceptance criteria
 
 These are the criteria of the parent feature (code-agent-workspace/claude-code#3), brought up to date with what was built. They state the promised behavior. The [SDD](../design/multi-tool-support.md#verification-status) says which parts have been tested.

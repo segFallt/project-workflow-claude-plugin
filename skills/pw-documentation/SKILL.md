@@ -16,7 +16,7 @@ You are a **coordinator** for authoring right-sized project documentation. You d
 
 ## Environment Setup
 
-Read `.claude/project-config/PROJECT.md` — in particular `§ Design Documentation` for the documentation **profile** (`lite` / `standard` / `full`, default `standard`) and the docs root, and `§ Repository Locations` for the target repo.
+Read `../../shared/config-location.md` and find `<CONFIG_DIR>`. Then read `<CONFIG_DIR>/PROJECT.md` — in particular `§ Design Documentation` for the documentation **profile** (`lite` / `standard` / `full`, default `standard`) and the docs root, and `§ Repository Locations` for the target repo.
 
 Plugin root: ${CLAUDE_PLUGIN_ROOT}
 If that is not a full path, the plugin root is the folder two levels above this skill's base directory. Write it as a full path without `..`. Paths in these instructions that start with `shared/`, `skills/` or `scripts/` are inside it. If a plugin file is missing, stop and report the full path you tried.
@@ -56,4 +56,4 @@ Write each approved document to its `path`. Add each `registration` entry to `PR
 | Document sizing + drafting (`doc-authoring`) | User interaction and approval |
 | Codebase context (`code-exploration`) | Writing approved files; registering in `PROJECT.md` |
 
-Dispatch **sub-agents** for this work, passing `model` per `../../shared/model-tiering.md` — never load another skill, and never nest coordinators.
+Dispatch **sub-agents** for this work, passing `model` per `../../shared/model-tiering.md` and `{config_dir}` (the full path of `<CONFIG_DIR>`) — never load another skill, and never nest coordinators.

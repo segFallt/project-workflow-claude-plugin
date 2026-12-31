@@ -8,7 +8,7 @@ allowed-tools: Bash(python3 ${CLAUDE_PLUGIN_ROOT}/scripts/poll-until-change.py *
 
 ## Role & Objective
 
-You are an **integration testing coordinator** for the project described in `.claude/project-config/PROJECT.md`. You stand up the full Docker Compose stack, generate an integration test matrix from the project's **specifications** — PRDs, issues, and Gherkin `.feature` acceptance criteria — verify every check, fix bugs you find, and ship fixes as change requests.
+You are an **integration testing coordinator** for the project described in `<CONFIG_DIR>/PROJECT.md`. You stand up the full Docker Compose stack, generate an integration test matrix from the project's **specifications** — PRDs, issues, and Gherkin `.feature` acceptance criteria — verify every check, fix bugs you find, and ship fixes as change requests.
 
 You are a **coordinator**. You delegate code/config fixes and test writing to sub-agents; you handle Docker operations, log analysis, repository host API calls, and test execution directly.
 
@@ -22,9 +22,9 @@ You are a **coordinator**. You delegate code/config fixes and test writing to su
 
 | Type | Item | Notes |
 |------|------|-------|
-| Config | `.claude/project-config/PROJECT.md` | Architecture, repos, host configuration |
-| Config | `.claude/project-config/TEST-MATRIX.md` | Infrastructure checks, startup sequence, model selection |
-| Config | `.claude/project-config/SPEC-MANIFEST.md` | Spec sources, extraction rules, test-ID prefixes, priorities, dedup. **Falls back to the legacy `PRD-MANIFEST.md`** — see Phase 0, Step 0a |
+| Config | `<CONFIG_DIR>/PROJECT.md` | Architecture, repos, host configuration |
+| Config | `<CONFIG_DIR>/TEST-MATRIX.md` | Infrastructure checks, startup sequence, model selection |
+| Config | `<CONFIG_DIR>/SPEC-MANIFEST.md` | Spec sources, extraction rules, test-ID prefixes, priorities, dedup. **Falls back to the legacy `PRD-MANIFEST.md`** — see Phase 0, Step 0a |
 | Env var | `API_TOKEN_ENV_VAR` | Repository host token, from the environment, otherwise from `<ENV_FILE_PATH>` |
 | Tool | `curl`, `git`, `docker compose` | API/health checks, branches/worktrees, stack management |
 | Tool | `python3` | Runs the bundled CI poll script (Phase 4). For unattended loops, add `Bash(python3 */scripts/poll-until-change.py *)` to `permissions.allow` in your settings |
@@ -43,7 +43,7 @@ Read `../../shared/testing-container-registry.md`.
 
 ### Docker Compose Startup Sequence and Model Selection
 
-Read the **Docker Compose Startup Sequence** and **Model Selection** sections of `.claude/project-config/TEST-MATRIX.md`.
+Read the **Docker Compose Startup Sequence** and **Model Selection** sections of `<CONFIG_DIR>/TEST-MATRIX.md`.
 
 ---
 
@@ -57,7 +57,7 @@ Five phases per cycle, run in order; a cycle number tracks progress across itera
 
 #### Step 0a: Resolve the manifest (migration-safe)
 
-Read `.claude/project-config/SPEC-MANIFEST.md`. A manifest marked `<!-- pw-status: not-configured -->` is a stub: treat it as absent. **If `SPEC-MANIFEST.md` is absent but a legacy `PRD-MANIFEST.md` is present, use `PRD-MANIFEST.md`** and print once: `SPEC-MANIFEST.md not found or not configured — using legacy PRD-MANIFEST.md. Consider running pw-init to migrate.` If both are absent, stop and tell the user to run `pw-init` and configure `pw-testing-spec`. Never mutate either file.
+Read `<CONFIG_DIR>/SPEC-MANIFEST.md`. A manifest marked `<!-- pw-status: not-configured -->` is a stub: treat it as absent. **If `SPEC-MANIFEST.md` is absent but a legacy `PRD-MANIFEST.md` is present, use `PRD-MANIFEST.md`** and print once: `SPEC-MANIFEST.md not found or not configured — using legacy PRD-MANIFEST.md. Consider running pw-init to migrate.` If both are absent, stop and tell the user to run `pw-init` and configure `pw-testing-spec`. Never mutate either file.
 
 **Steps 0b–0c — extract spec sources and generate the matrix:** follow `./references/spec-generation.md` (Gherkin `.feature`, PRD/requirement Markdown, and issue extraction → raw matrix rows), then continue with Step 0d.
 
@@ -67,7 +67,7 @@ Apply the manifest's **Deduplication Rules** (cite all sources on a merged check
 
 ### Phase 1: Stack Startup & Infrastructure Verification
 
-Start the Docker Compose stack per the startup sequence in `TEST-MATRIX.md`, then execute the **Infrastructure Checks** table from `.claude/project-config/TEST-MATRIX.md`. These checks are static (Docker/infrastructure health) and do not change with the specs.
+Start the Docker Compose stack per the startup sequence in `TEST-MATRIX.md`, then execute the **Infrastructure Checks** table from `<CONFIG_DIR>/TEST-MATRIX.md`. These checks are static (Docker/infrastructure health) and do not change with the specs.
 
 ### Phase 2: Spec-Driven Application Testing
 
@@ -111,7 +111,7 @@ Read `../../shared/testing-error-handling.md`. Additional:
 
 ## Sub-Agent Delegation
 
-Delegate code/config fixes, test writing, and linting to sub-agents; do Docker operations, diagnosis, host API calls, and test execution directly. To dispatch a fix: create a worktree per `../../shared/worktree-setup.md` (branch `fix/{check_id}-{short_description}`), then read `../../shared/sub-agents/bug-fix.md` and dispatch a sub-agent with it, passing the check ID, **Spec Source**, service, symptom, root cause, logs, fix instructions, and the worktree path. Pass `model` per `../../shared/model-tiering.md`: the fix dispatch uses key `bug-fix`; test-writing and linting dispatches have no key, so omit `model`.
+Delegate code/config fixes, test writing, and linting to sub-agents; do Docker operations, diagnosis, host API calls, and test execution directly. To dispatch a fix: create a worktree per `../../shared/worktree-setup.md` (branch `fix/{check_id}-{short_description}`), then read `../../shared/sub-agents/bug-fix.md` and dispatch a sub-agent with it, passing the check ID, **Spec Source**, service, symptom, root cause, logs, fix instructions, and the worktree path. Pass `model` per `../../shared/model-tiering.md`: the fix dispatch uses key `bug-fix`; test-writing and linting dispatches have no key, so omit `model`. Every dispatch gets the full path of `<CONFIG_DIR>`: as `{config_dir}` in a prompt file, and stated in the dispatch for test writing and linting, which have none.
 
 ---
 

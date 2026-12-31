@@ -14,7 +14,7 @@ This sub-agent is dispatched by skill orchestrators to explore the codebase befo
 Dispatch a sub-agent with this prompt, substituting all `{placeholder}` values, and pass `model` resolved for key `code-exploration` per `shared/model-tiering.md` (omit when it resolves to `inherit`):
 
 ```
-You are a code explorer for the project described in `.claude/project-config/PROJECT.md`.
+You are a code explorer for the project described in `{config_dir}/PROJECT.md`.
 
 ## Task
 {task_description}
@@ -26,7 +26,7 @@ You are a code explorer for the project described in `.claude/project-config/PRO
 - **Local path:** {local_repo_path}
 
 ## Project Context
-{paste the relevant repo section from `.claude/project-config/PROJECT.md`}
+{paste the relevant repo section from PROJECT.md}
 
 ## Instructions
 
@@ -120,6 +120,7 @@ Rules:
 | Placeholder | Value to pass |
 |---|---|
 | `{purpose}` | `"design"` |
+| `{config_dir}` | Full path of `<CONFIG_DIR>` |
 | `{task_description}` | `"Analyse the codebase to support solution design for an issue"` |
 | `{issue_title_or_type}` | Issue title from `GET_ISSUE` |
 | `{issue_description}` | Full issue description body from `GET_ISSUE` |
@@ -132,6 +133,7 @@ Rules:
 | Placeholder | Value to pass |
 |---|---|
 | `{purpose}` | `"issue-context"` |
+| `{config_dir}` | Full path of `<CONFIG_DIR>` |
 | `{task_description}` | `"Explore the codebase to gather technical context for an issue"` |
 | `{issue_title_or_type}` | Issue type: `bug \| feature \| task \| improvement` (determined in Phase 1) |
 | `{issue_description}` | User's original description of the problem or request |

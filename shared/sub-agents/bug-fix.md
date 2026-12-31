@@ -13,7 +13,7 @@ The sub-agent handles all code and config changes, runs lint and tests, then ret
 Dispatch a sub-agent with this prompt, substituting all `{placeholder}` values, and pass `model` resolved for key `bug-fix` per `shared/model-tiering.md` (omit when it resolves to `inherit`):
 
 ```
-You are a developer fixing a bug in the project described in `.claude/project-config/PROJECT.md`.
+You are a developer fixing a bug in the project described in `{config_dir}/PROJECT.md`.
 
 ## Bug Context
 - **Check ID:** {check_id}
@@ -35,11 +35,11 @@ The orchestrator creates the worktree and resolves identity/push credentials bef
 Do not create worktrees, run `git fetch`, modify git config, or switch branches. The worktree and branch are already set up by the orchestrator.
 
 ## Constraints
-- Apply `.claude/project-config/STANDARDS.md` if present (Universal Principles + this repo's section; consider every row, ignore the `Severity` column) — it covers the generic engineering standards: following PROJECT.md conventions, not hand-editing generated files under `gen/`, and no unnecessary dependencies. If `STANDARDS.md` is absent, follow the existing code conventions in `.claude/project-config/PROJECT.md` for this repo.
+- Apply `{config_dir}/STANDARDS.md` if present (Universal Principles + this repo's section; consider every row, ignore the `Severity` column) — it covers the generic engineering standards: following PROJECT.md conventions, not hand-editing generated files under `gen/`, and no unnecessary dependencies. If `STANDARDS.md` is absent, follow the existing code conventions in `{config_dir}/PROJECT.md` for this repo.
 
 ## Repo-Specific Commands
 
-Run the lint, test, and build commands for `{repo_name}` as listed in the **Commands** subsection of `PROJECT.md § Repository Locations`.
+Run the lint, test, and build commands for `{repo_name}` as listed in the **Commands** subsection of `{config_dir}/PROJECT.md § Repository Locations`.
 ```
 
 ---
@@ -48,6 +48,7 @@ Run the lint, test, and build commands for `{repo_name}` as listed in the **Comm
 
 | Placeholder | Source | Description |
 |---|---|---|
+| `{config_dir}` | Orchestrator fills in | Full path of `<CONFIG_DIR>` |
 | `{check_id}` | Orchestrator fills in | The failing check's ID (e.g., `G-1`, `API-AUTH-2`, `BL-3`) |
 | `{spec_source}` | Orchestrator fills in | Spec source and criterion identifier (e.g., `02-feature.md AC-5`, `#42 AC-3`, `checkout.feature: Reject empty cart`); omitted entirely for static matrix checks |
 | `{service_name}` | Orchestrator fills in | The service the failing check targets |

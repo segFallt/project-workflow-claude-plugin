@@ -5,7 +5,7 @@ This directive standardizes worktree creation, agent identity, authenticated pus
 ### Prerequisites
 
 Before creating a worktree, ensure:
-- You have read `.claude/project-config/PROJECT.md` to obtain `<WORKTREES_BASE>`, the repo's local path, and the host configuration
+- You have read `<CONFIG_DIR>/PROJECT.md` to obtain `<WORKTREES_BASE>`, the repo's local path, and the host configuration
 - You can load the access token as the host API's `## Authentication` section describes (environment first, then `<ENV_FILE_PATH>`)
 
 ### Step 1: Fetch & Create Worktree

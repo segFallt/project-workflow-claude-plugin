@@ -17,6 +17,8 @@
 #   8. skills/ and shared/ name actions, not one agent tool's features (except
 #      shared/tool-mapping.md and shared/model-tiering.md).
 #   9. Shipped files do not name the internal GitLab host.
+#  10. skills/ and shared/ name no configuration folder (except
+#      shared/config-location.md and skills/pw-init/).
 #
 # Exits 1 if any check fails, 0 if all pass.
 
@@ -308,6 +310,24 @@ elif [ "$rc" -gt 1 ]; then
   fail "could not search the shipped files for the internal GitLab host (grep exit $rc)"
 else
   fail "internal GitLab host in shipped files (link to GitHub instead):"
+  printf '%s\n' "$hits"
+fi
+
+# ── 10. Only the lookup module and pw-init name a configuration folder ───────
+#
+# Everything else writes <CONFIG_DIR> or {config_dir}, so a project can use
+# either folder.
+
+rc=0
+hits=$(cd "$REPO_ROOT" && grep -rnF -e '.claude/project-config' -e '.project-workflows' skills shared) || rc=$?
+hits=$(printf '%s\n' "$hits" | grep -vE '^(shared/config-location\.md|skills/pw-init/[^:]*):' || true)
+
+if [ "$rc" -gt 1 ]; then
+  fail "could not search skills/ and shared/ for configuration folders (grep exit $rc)"
+elif [ -z "$hits" ]; then
+  pass "skills/ and shared/ name no configuration folder"
+else
+  fail "fixed configuration folder (write <CONFIG_DIR>, see shared/config-location.md):"
   printf '%s\n' "$hits"
 fi
 
