@@ -83,7 +83,7 @@ GET <INSTANCE_URL>/api/v1/repos/<OWNER>/my-service/issues
 
 ## Pagination
 
-Gitea paginates list endpoints. Always paginate when the result set may exceed one page.
+Gitea paginates many list endpoints, not all. Page only a call that takes `page` and `limit`.
 
 **Parameters:** `limit` (max varies by instance, typically 50), `page` (1-based, default 1).
 
@@ -104,7 +104,7 @@ while true; do
 done
 ```
 
-> **When to paginate:** Always paginate `GET_CR_DISCUSSIONS`, `GET_CR_COMMENTS`, `GET_CR_DIFF`, and `LIST_OPEN_CRS`. Any endpoint returning an array may be paginated.
+> **When to paginate:** Always paginate `GET_CR_DISCUSSIONS` (the list of reviews), `GET_CR_DIFF`, and `LIST_OPEN_CRS`.
 
 ---
 
@@ -330,7 +330,7 @@ curl -s -H "Authorization: token $<API_TOKEN_ENV_VAR>" \
 
 **Key response fields (review comments):** Array of review comment objects with `id`, `body`, `user`, `path`, `created_at`, `updated_at`, `pull_request_review_id`, `resolver` (user object; non-null ⇒ thread resolved), `position`/`original_position` (line numbers **on read** — note this differs from the `new_position`/`old_position` used **on create**; see §9), `diff_hunk`, `commit_id`, `original_commit_id`, `html_url`, `pull_request_url`.
 
-> **⚠️ Pagination required:** Both endpoints may return limited results per page. Paginate through all pages (see Pagination section above) to get all comments.
+> **Note:** Neither call is paginated: Gitea documents no `page`/`limit` on them and returns every comment, so send each request once. Narrow the general comments with `since`/`before` (RFC 3339) when needed.
 
 ---
 
@@ -598,7 +598,7 @@ curl -s -H "Authorization: token $<API_TOKEN_ENV_VAR>" \
 
 > **Threading model:** Gitea reviews are the primary grouping mechanism — each review contains zero or more inline comments, reconstructed by iterating reviews and their comments. Threaded replies **are** supported via the review-comment `/replies` endpoint (§24, Gitea 1.27+), and resolution state **is** tracked via each comment's `resolver` field (§11) with `/resolve` and `/unresolve` (§10, Gitea 1.26+). On servers predating those versions, use the documented per-operation fallbacks.
 
-> **⚠️ Pagination required:** This endpoint may return limited results per page. You MUST paginate through all pages (see Pagination section above) to ensure no reviews are missed.
+> **⚠️ Pagination required:** This applies to the list of reviews, which may return limited results per page. You MUST paginate through all pages (see Pagination section above) to ensure no reviews are missed. The comments of one review are not paginated: request them once.
 
 ---
 
