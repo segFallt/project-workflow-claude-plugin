@@ -16,7 +16,13 @@ Read `../../shared/tool-mapping.md`.
 
 ## Step 1: Detect Mode
 
-Read `../../shared/config-location.md` and set `<CONFIG_DIR>` to the folder it finds. When it finds none, do not stop: set `<CONFIG_DIR>` to the folder for a new setup, `.claude/project-config`. In every file you write, put the folder in place of `<CONFIG_DIR>`, relative to the project root.
+Read `../../shared/config-location.md` and set `<CONFIG_DIR>` to the folder it finds. When it finds none, do not stop: set `<CONFIG_DIR>` to the folder for a new setup, `.project-workflows`. In every file you write, put the folder in place of `<CONFIG_DIR>`, relative to the project root.
+
+**Leftover files.** When it finds none but `.claude/project-config/` holds files, your first reply must tell the user about them, before you ask a question or write a file:
+
+- Name the files, without opening `.env`, and say that they will not be read.
+- Say that the user can move them to the new folder **after setup has finished**, replacing the generated files of the same name. Moved earlier, setup would overwrite them.
+- When one is `.env`, first run test 1 of the **Credential File Rule** (`./references/file-generation-rules.md`) on it, which does not open the file. If it is tracked, include everything in the rule's **Tracked file** paragraph. No ignore rule is added for the old folder, so say too that after that command the file must be moved or deleted, or given a rule, before the next commit.
 
 Read the filesystem to determine the mode:
 
@@ -335,6 +341,8 @@ Print a tailored completion summary:
 ### Needs Your Attention
 {For each <!-- REPLACE THIS --> marker left in TEST-MATRIX.md, list the section}
 {For each <!-- not-configured --> section in PROJECT.md, list it}
+{If Step 1 found leftover files: their names, that they are not read, that they can be moved to `<CONFIG_DIR>/` now, replacing the generated files of the same name, and, for a tracked `.env`, what Step 1 said about it again. If Step 8 found the credential file tracked or unprotected, say to leave `.env` where it is until that is fixed}
+{If `<CONFIG_DIR>` is `.project-workflows`: "Everyone on the project needs plugin version 2.1.0 or later, which knows this folder"}
 {If Step 8 found the credential file tracked, or git could not protect it, whether or not the file exists: the reason, then "Set API_TOKEN_ENV_VAR in your environment. Do not put a token in the credential file until this is fixed"}
 {Otherwise, if there is no `.env`: "Set API_TOKEN_ENV_VAR in your environment, or copy .env.example to .env and fill it in"}
 

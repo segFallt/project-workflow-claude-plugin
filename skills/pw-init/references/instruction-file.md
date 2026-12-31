@@ -21,13 +21,18 @@ The target is the first match:
 Then look for the block in `AGENTS.md`, `CLAUDE.md` and `.claude/CLAUDE.md`:
 
 - **In none:** append the contents of `./references/claude-md-block.md` to the target, after a blank line, verbatim except that `<CONFIG_DIR>` becomes the folder (Step 1).
-- **Only in the target:** write nothing.
+- **Only in the target:** write nothing, apart from the folder line below.
 - **Only in another file:** show the lines that would move, then ask:
   > "The plugin's instructions are in `{file}`. OpenCode reads `AGENTS.md`, so it doesn't see them there. Move them to `AGENTS.md`?"
 
   If yes, append those lines to `AGENTS.md` unchanged, after a blank line, then remove them from `{file}`. If no, leave them and add none to `AGENTS.md`. If both `CLAUDE.md` and `.claude/CLAUDE.md` have the block, move only the one in `CLAUDE.md`; then treat the other as in the next bullet.
 - **In the target and in another file:** show the other copy, then ask:
   > "The plugin's instructions are in both `{target}` and `{file}`. Remove the copy in `{file}`?"
+
+**The folder line.** A block that was already there can name another folder. In each file that has the block, when its "Config directory" line does not name `<CONFIG_DIR>`, show the line and the new one, then ask:
+> "The guide in `{file}` names `{old folder}`, but this project's configuration is in `<CONFIG_DIR>/`. Change the line? If the file is committed, your teammates get the change too."
+
+If no, leave the line and tell the user that the skills find `<CONFIG_DIR>/`, but whoever follows the guide may look in the wrong folder.
 
 ### 2. Make Claude Code load it
 
