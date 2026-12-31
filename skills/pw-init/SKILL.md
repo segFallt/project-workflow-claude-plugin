@@ -318,7 +318,7 @@ If no: note that before using any operational skill they should set `API_TOKEN_E
 
 **Gitignore update:** Apply the **Gitignore Rule** in `./references/file-generation-rules.md` to ensure `.gitignore` contains `.state-tracking/`.
 
-**State directory:** Run `mkdir -p <PRIMARY_REPO_LOCAL_PATH>/.state-tracking/` to create the directory up-front so it exists before any skill writes state.
+**State directory:** Run `mkdir -p .state-tracking/` in the project root to create the directory up-front so it exists before any skill writes state.
 
 **Docs tree:** Scaffold the documentation subtree under the docs root captured in the Design Documentation step (default `docs/`). Create the spec/PRD subdirectory (e.g. `docs/prd/`) and, if the profile is `standard` or `full`, a design subdirectory (e.g. `docs/design/`) with `mkdir -p`. **Never clobber existing `docs/` content** — any current `docs/contributing`, `docs/troubleshooting`, or other files must be left untouched; only add missing directories. Do not create documents here — the `pw-documentation` skill authors those on demand.
 

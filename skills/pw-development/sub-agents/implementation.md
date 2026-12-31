@@ -33,7 +33,7 @@ Implement the following changes in `{repo_name}`:
 {list of test files and what to test}
 
 ## Repo & Branch
-- **Local path:** `<WORKTREES_BASE>/{branch_name}/{repo_name}/` (worktree — do not create or switch branches)
+- **Local path:** `<WORKTREES_BASE>/.worktrees/{branch_name}/{repo_name}/` (worktree — do not create or switch branches)
 - **Branch:** {branch_name} (already checked out in the worktree above)
 - Use `-c` flags for identity when committing (values provided by orchestrator). Do not run `git config` or `git remote set-url`.
 
@@ -47,7 +47,7 @@ Implement the following changes in `{repo_name}`:
 
 ## Validation
 
-After implementing, run the lint, test, and build commands for `{repo_name}` as listed in the **Commands** subsection of `{config_dir}/PROJECT.md § Repository Locations`. Report the output of each command. If any fail, fix and re-run before returning.
+After implementing, run the lint, test, and build commands from the **Commands** subsection for `{repo_name}` in `{config_dir}/PROJECT.md § Tech Stacks Per Repo`. Report the output of each command. If any fail, fix and re-run before returning.
 ```
 
 ---

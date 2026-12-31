@@ -96,9 +96,9 @@ This skill operates in two phases:
 
 **Activity-detection rule (referenced by both phases):** The **last summary** of a CR is its newest comment that starts with `<!-- pw-role: reviewer -->` followed by `<!-- claude-review -->`, or with `<!-- claude-review -->` alone; a quoted summary is not one. Its line `<!-- pw-reviewed: <head SHA> <time> -->` records the reviewed commit and that review's time of the last check, in UTC (the CR's `created_at` if there was no comment yet). A CR has new activity if EITHER (a) its head commit (`GET_CR`) differs from the reviewed commit, OR (b) a comment that counts (`../../shared/role-markers.md § Which Comments Count`) was created after the **baseline**: the time in that line in **Phase 1**, the tracked CR's `last_review_at` in **Phase 2**. A last summary without that line is from an older version: that is new activity. An edited comment, a resolved thread and the CR's `updated_at` are not. If there is new activity → re-review; otherwise → skip (already reviewed).
 
-**Tracking-list persistence (referenced by both phases):** After any change to `tracked_crs` (adding or removing a CR), write the updated list to `<PRIMARY_REPO_LOCAL_PATH>/.state-tracking/code-review/tracking.json` using the atomic write pattern from `../../shared/state-tracking.md`. When `tracked_crs` becomes empty, delete the state file:
+**Tracking-list persistence (referenced by both phases):** After any change to `tracked_crs` (adding or removing a CR), write the updated list to `<PROJECT_ROOT>/.state-tracking/code-review/tracking.json` using the atomic write pattern from `../../shared/state-tracking.md`. When `tracked_crs` becomes empty, delete the state file:
 ```bash
-rm -f "<PRIMARY_REPO_LOCAL_PATH>/.state-tracking/code-review/tracking.json"
+rm -f "<PROJECT_ROOT>/.state-tracking/code-review/tracking.json"
 ```
 
 **Approval rule (referenced by both phases):** On the verdict `approve`, call `APPROVE_CR`, also when this skill's account is the CR's author: the host decides. Judge the answer by the HTTP status on its last line:
@@ -115,8 +115,7 @@ Never try the approval with another token. Whatever the outcome, the review is f
 > **Note on repeating on a timer:** When this skill runs on a timer, each invocation runs Phase 1 (one sweep) and then Phase 2, which blocks in poll-script chunks until the tracking list is empty. You do NOT need to loop Phase 1 yourself — but you MUST complete Phase 2's monitoring loop fully before the invocation ends. If a sweep or a review sub-agent from an earlier invocation in this session is still in progress, do not start another sweep; continue the earlier one.
 
 0. **Hydrate tracking list from state file** — before sweeping, check if a state file exists:
-   - Resolve `<PRIMARY_REPO_LOCAL_PATH>` as the `local_path` of the first repo in `PROJECT.md § Repository Dependency Order`
-   - Read `<PRIMARY_REPO_LOCAL_PATH>/.state-tracking/code-review/tracking.json` via Python 3 (see `../../shared/state-tracking.md` for the read pattern)
+   - Read `<PROJECT_ROOT>/.state-tracking/code-review/tracking.json` via Python 3 (see `../../shared/state-tracking.md` for the read pattern)
    - If the file exists and is valid:
      - For each entry in `tracked_crs`, call `GET_CR` to check current state
      - Remove entries where `state` is `merged` or `closed` (these were resolved since the last session). **Do not remove `approved` entries** — those are still open and may need re-review
@@ -141,7 +140,7 @@ Never try the approval with another token. Whatever the outcome, the review is f
    b. Last, post the summary comment via `POST_CR_COMMENT` using the Summary Comment template (see `./templates/comment-formatting.md`); its `pw-reviewed` line takes the head commit from step 4 and the time from step 3
 8. **Approve or revoke** based on verdict:
    - If verdict is `approve` → follow the **Approval rule** above; then, whatever its outcome, remove the CR from the tracking list if it is there (an earlier session can have added it) and **persist the tracking list** (per the Tracking-list persistence rule above)
-   - If verdict is `request_changes` → call `UNAPPROVE_CR` and follow the **Withdrawal rule** above; **add the CR to the monitoring list** for Phase 2 (record `project_id`, `cr_id`, `web_url`, `last_review_at` = the time in the summary's `pw-reviewed` line, `review_round` = 1); write the updated tracking list to `<PRIMARY_REPO_LOCAL_PATH>/.state-tracking/code-review/tracking.json` using the atomic write pattern from `../../shared/state-tracking.md`
+   - If verdict is `request_changes` → call `UNAPPROVE_CR` and follow the **Withdrawal rule** above; **add the CR to the monitoring list** for Phase 2 (record `project_id`, `cr_id`, `web_url`, `last_review_at` = the time in the summary's `pw-reviewed` line, `review_round` = 1); write the updated tracking list to `<PROJECT_ROOT>/.state-tracking/code-review/tracking.json` using the atomic write pattern from `../../shared/state-tracking.md`
 9. **Proceed to Phase 2** when all CRs have been processed
 
 ### Phase 2: Feedback Monitoring Loop
@@ -158,8 +157,8 @@ Never try the approval with another token. Whatever the outcome, the review is f
 
 After the sweep, monitor all CRs in the tracking list until each is resolved. Phase 2 applies the same **Activity-detection rule** as the sweep, with `last_review_at` as the baseline.
 
-**State reconcile (every chunk exit):** Each poll-script chunk is one poll iteration. When it exits (`<PRIMARY_REPO_LOCAL_PATH>` resolved as in step 0 above):
-1. Read `<PRIMARY_REPO_LOCAL_PATH>/.state-tracking/code-review/tracking.json` via Python 3
+**State reconcile (every chunk exit):** Each poll-script chunk is one poll iteration. When it exits:
+1. Read `<PROJECT_ROOT>/.state-tracking/code-review/tracking.json` via Python 3
 2. Reconcile `tracked_crs` — add any CRs present in the file but not in memory; remove from memory any CRs not in the file
 3. Update `updated_at` = now and write the state file atomically
 4. If the file does not exist, write the current in-memory `tracked_crs` to disk immediately

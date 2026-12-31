@@ -26,7 +26,7 @@ You are a test engineer for the project described in `{config_dir}/PROJECT.md`.
 
 ## Testing Conventions
 
-Follow the testing conventions in `{config_dir}/PROJECT.md § Repository Locations` for `{repo_name}`. Key tech stack details (frameworks, mocking libraries, test runner) are documented in each repo's section.
+Follow the testing conventions in `{config_dir}/PROJECT.md § Tech Stacks Per Repo` for `{repo_name}`. Key tech stack details (frameworks, mocking libraries, test runner) are documented in each repo's section.
 
 ## Instructions
 Write the tests, run them, and confirm they pass. Return a list of test files created or modified.
@@ -40,7 +40,7 @@ Write the tests, run them, and confirm they pass. Return a list of test files cr
 |---|---|---|
 | `{config_dir}` | Orchestrator fills in | Full path of `<CONFIG_DIR>` |
 | `{repo_name}` | Orchestrator determines from design | Name of the repository being tested |
-| `{local_repo_path}` | Orchestrator reads from `<CONFIG_DIR>/PROJECT.md § Repository Locations` | Absolute local path to the repo worktree |
+| `{local_repo_path}` | Orchestrator fills in with the worktree that Phase 3 step 1 created | Absolute local path to the repo worktree |
 | `{brief description}` | Orchestrator summarises from Design Document | Short description of the feature or change being tested |
 | `{list of files implemented}` | Orchestrator fills in from implementation sub-agent output | Files written or modified during implementation |
 | `{specific test cases}` | Orchestrator fills in from issue acceptance criteria | Concrete test cases derived from the issue's acceptance criteria |
