@@ -72,6 +72,7 @@ Requirements 5 to 8 are instructions to the model. No code in the plugin enforce
 ### Project configuration
 
 15. A project has one configuration, in `.project-workflows/` or `.claude/project-config/`, and both tools read it. The skills use `.project-workflows/` when it holds a `PROJECT.md`, otherwise `.claude/project-config/`. When both hold one, the user is told that the other is not read. When neither does, a skill that needs the configuration stops, names the folder it looked in, and says to start the session in the project root if the project is already configured, otherwise to run `pw-init`. `pw-init` sets up a new project in `.project-workflows/`, and says that everyone on the project needs plugin version 2.1.0 or later. When a guide that is already there names another folder, it shows the line and asks before changing it. A configuration that is replaced keeps its folder.
+16. A project can move to `.project-workflows/` by hand, with the steps in the [README](../../README.md#moving-an-existing-project-to-project-workflows). `pw-init` does not move files.
 
 ## Acceptance criteria
 

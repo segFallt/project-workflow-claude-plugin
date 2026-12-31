@@ -70,7 +70,7 @@ Run the `pw-init` skill to scaffold configuration files for your project:
 /project-workflows:pw-init
 ```
 
-This creates the following files in `.project-workflows/`. A project that already has its configuration in `.claude/project-config/` keeps using that folder. Everyone on a project needs plugin version 2.1.0 or later to read `.project-workflows/`.
+This creates the following files in `.project-workflows/`. A project that already has its configuration in `.claude/project-config/` keeps using that folder; you can [move it](#moving-an-existing-project-to-project-workflows) if you want to. Everyone on a project needs plugin version 2.1.0 or later to read `.project-workflows/`.
 
 | File | Purpose |
 |------|---------|
@@ -83,6 +83,61 @@ This creates the following files in `.project-workflows/`. A project that alread
 Populate these files with your project's details. All other skills read from them at runtime — no further configuration required.
 
 `pw-init` also writes a short guide to the plugin into one instruction file: `AGENTS.md` if the project has one, otherwise `CLAUDE.md` or `.claude/CLAUDE.md` (it creates `CLAUDE.md` if there is neither). OpenCode does not read `.claude/CLAUDE.md`. Claude Code reads `AGENTS.md` by itself from version 2.1.277 (2.1.281 on Amazon Bedrock or with telemetry disabled), but not when a `CLAUDE.md`, `.claude/CLAUDE.md` or `CLAUDE.local.md` is in the project folder or above it; `pw-init` then offers to add an `@AGENTS.md` import line.
+
+## Moving an existing project to `.project-workflows/`
+
+The move is optional: a configuration in `.claude/project-config/` keeps working. Everyone on the project needs plugin version 2.1.0 or later.
+
+One person makes the move, from the project root, while no workflow skill is running. First, check that git does not track the token file:
+
+```bash
+git ls-files -- .claude/project-config/.env
+```
+
+If this prints the file, run `git rm --cached .claude/project-config/.env`, and replace the token if it was ever pushed. A pull of that change deletes the file, so everyone, including you, moves theirs out of the repository before they switch branches or pull, and puts it in `.project-workflows/.env` afterwards instead of running the command for the token file below.
+
+Then:
+
+1. Make sure `.gitignore` has both `.claude/project-config/.env` and `.project-workflows/.env`, each on a line of its own, and add whichever is missing. Teammates still have their token file at the old path. If `.gitignore` has an exception (`!`) line for the old `.env.example`, add one for `.project-workflows/.env.example`.
+2. Move the shared files. The token file stays where it is:
+
+   ```bash
+   mkdir .project-workflows &&
+     mv .claude/project-config/*.md .claude/project-config/.env.example .project-workflows/
+   ```
+
+   If `mkdir` says that the folder exists, nothing moves. When it holds a `PROJECT.md`, the project already uses it: compare the files instead of moving them. When it holds none, check that it has no files of the same names, then run the `mv` command alone. If you have no `.env.example`, `mv` says so and still moves the other files.
+
+3. Find the places that name the old folder, and change them:
+
+   ```bash
+   git grep -nF --untracked --no-exclude-standard '.claude/project-config'
+   ```
+
+   Outside a git repository, use `grep -rnF '.claude/project-config' .` instead. A relative link from another file, such as `project-config/PROJECT.md` in `.claude/CLAUDE.md`, does not hold the full path, so search for `project-config/` too.
+
+   The places include the credential file in `PROJECT.md` and the "Config directory" line of the guide in `CLAUDE.md` or `AGENTS.md`. Permission rules in `.claude/settings.json` can name it too, and in `.claude/settings.local.json`, which each person changes for themselves. The old line in `.gitignore` stays. So does a `deny` rule for the old token file: add a second one for the new path.
+4. Correct the relative links in the moved files, because the new folder is one level higher. `../../docs/` becomes `../docs/`. A link to a file in `.claude/`, such as `../CLAUDE.md`, becomes `../.claude/CLAUDE.md`. Links between the moved files stay.
+5. Run `git status --short --untracked-files=all`. It must not list a `.env` file, apart from the staged removal (`D`) of a token file that was tracked. Then commit the moved files, the changed lines and `.gitignore` together. If git ignored the whole old folder, it sees the files in the new one: commit them, or ignore them too with a `.project-workflows/` line in `.gitignore`.
+
+After the change is merged, everyone on the project, including the person who made the move:
+
+1. Updates the plugin to version 2.1.0 or later, and pulls the change.
+2. Moves their own token file, if they have one:
+
+   ```bash
+   mv -n .claude/project-config/.env .project-workflows/.env
+   ```
+
+   Until then, the skills find no token in the file. A token in the environment works without this step.
+3. Changes the old folder in their own `.claude/settings.local.json`, if it is named there.
+
+Special cases:
+
+- **Token file elsewhere:** when `PROJECT.md` names a credential file outside the old folder, that path stays. Leave out the steps for the ignore rule and the token file.
+- **Another file name:** when the token file is not named `.env`, use its name wherever these steps name the `.env` file.
+- **Configuration that was not in git:** a pull does not move a teammate's copy. If the files are now committed, teammates move their token file and delete the other files in their old folder. If git still ignores them, each person makes the whole move, both lists of steps, in their own checkout; their old folder works until then.
+- **Branches from before the move:** git does not ignore the new place there, so do not add the moved token file to git. If the configuration was in git, the skills also find no token in the file there, because it has moved.
 
 ## Usage
 
