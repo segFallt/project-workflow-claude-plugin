@@ -5,8 +5,16 @@ This directive standardizes worktree creation, agent identity, authenticated pus
 ### Prerequisites
 
 Before creating a worktree, ensure:
-- You have read `<CONFIG_DIR>/PROJECT.md` to obtain `<WORKTREES_BASE>`, the repo's local path, and the host configuration
+- You have read `<CONFIG_DIR>/PROJECT.md` to obtain `<WORKTREES_BASE>` (`§ Concurrent Session Isolation`), the repo's local path, and the host configuration
 - You can load the access token as the host API's `## Authentication` section describes (environment first, then `<ENV_FILE_PATH>`)
+
+### What Sessions Share
+
+Each session has its own worktree, but sessions still share:
+
+- **Container ports** — only one testing session should run infrastructure at a time, or use different port mappings
+- **`.env` files** outside repos — treat them as read-only
+- **Issues** — two sessions must not work on the same issue at the same time; coordinate with the user before starting
 
 ### Step 1: Fetch & Create Worktree
 
@@ -21,6 +29,13 @@ git worktree add \
 ```
 
 All feature branches must be based on `origin/main`. Never branch from a stale local `main` or from another feature branch.
+
+**Sibling repositories.** Some repos reach a sibling through a relative path (a build config that names `../<SIBLING_REPO>`, or a symlink into a sibling). Worktrees under one `{branch_name}` folder are siblings, so create them there for every repo that the branch changes. Link each referenced sibling that the branch does **not** change, so that the relative path still leads to it:
+
+```bash
+ln -sfn <SIBLING_LOCAL_PATH> \
+  <WORKTREES_BASE>/.worktrees/{branch_name}/<SIBLING_REPO>
+```
 
 ### Step 2: Resolve Agent Identity
 
@@ -115,6 +130,12 @@ When the task is complete (CR merged, closed, or user stops):
 git -C <REPO_LOCAL_PATH> worktree remove \
   <WORKTREES_BASE>/.worktrees/{branch_name}/{repo_name}
 git -C <REPO_LOCAL_PATH> worktree prune
+```
+
+Once the branch has no worktree left, remove each sibling link that Step 1 created, with no trailing slash, so that only the link goes:
+
+```bash
+rm <WORKTREES_BASE>/.worktrees/{branch_name}/<SIBLING_REPO>
 ```
 
 ### Sub-Agent Handoff

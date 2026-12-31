@@ -21,13 +21,12 @@ The following headings in `PROJECT.md` are read by other skills and **must appea
 - `## Concurrent Session Isolation`
 - `## Local Development`
 - `## Design Documentation`
-- `## Git Tags`
 
 `STANDARDS.md` must have `## Universal Principles` and one `## {repo_name}` section per repo.
 
 `SPEC-MANIFEST.md` must have `## Spec Sources`, `## Extraction Rules`, `## Test ID Prefixes`, `## Feature Priorities`, `## Deduplication Rules`.
 
-> The documentation profile, docs root, and spec sources are `###` **subsections** under the existing `## Design Documentation` heading — they add no new `##` heading, so the required-headings list above is unchanged.
+> The documentation profile and docs root are `###` **subsections** under the existing `## Design Documentation` heading — they add no new `##` heading, so the required-headings list above is unchanged.
 
 ### Version Stamp Format
 

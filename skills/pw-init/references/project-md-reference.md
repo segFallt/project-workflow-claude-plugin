@@ -170,7 +170,7 @@ _List data structures or contracts shared across services (e.g., protobuf defini
 
 ## Domain Concepts
 
-> [FILL IN] Define domain terminology, map domain signals to repositories, and point to PRD files.
+> [FILL IN] Define domain terminology, and map domain signals to repositories.
 
 ### Terminology
 
@@ -189,12 +189,6 @@ _Use these signals to route issues and changes to the correct repository:_
 | | |
 | | |
 | | |
-
-### PRD Files
-
-Root: `<PRD_DIRECTORY>`
-
-Read all Markdown files in this directory as PRD inputs. See `SPEC-MANIFEST.md` for extraction rules, test ID prefixes, and feature priorities — this file ships with the template as a skeleton that you fill in with your project's PRD categories. The `pw-testing-spec` skill uses it to dynamically generate integration tests from your specs.
 
 ---
 
@@ -270,91 +264,9 @@ Read all Markdown files in this directory as PRD inputs. See `SPEC-MANIFEST.md` 
 
 ## Concurrent Session Isolation
 
-> [FILL IN] This section defines the git worktree strategy for running multiple AI coding agent sessions in parallel. The paths below use `<WORKTREES_BASE>` — update it to match your project root. The worktree logic itself is ready to use.
+> [FILL IN] The base directory for git worktrees and repo clones. The worktree instructions are in the plugin's `shared/worktree-setup.md`.
 
-Multiple agent sessions can run simultaneously against the same project. Since all prompts reference repos at `<WORKTREES_BASE>/<REPO_NAME>/`, concurrent sessions collide on branch checkouts, staged files, and working directory state. Git worktrees solve this: each worktree is a separate working directory on its own branch, sharing the same `.git` object store.
-
-### Why worktrees
-
-- Prevents concurrent sessions from clobbering each other's branch state, staging area, and working files
-- Each session stays isolated; no session needs to know what other sessions are doing
-- Shared `.git` object store means no duplication of history or objects
-
-> **Convention note:** In this section, `<ANGLE_BRACKET>` tokens are project-specific values you fill in at setup time (defined in the Appendix). `{curly_brace}` variables are per-session runtime values substituted each time you start a new session.
-
-### Directory convention
-
-```
-<WORKTREES_BASE>/.worktrees/{branch_name}/<REPO_NAME>/
-```
-
-Repos remain **siblings** under `{branch_name}/` so that relative paths between repos (e.g., `../<REPO_NAME>` references in build configs) keep working without any changes.
-
-### Creating a worktree
-
-```bash
-cd <WORKTREES_BASE>/<REPO_NAME>
-git fetch origin
-git worktree add \
-  <WORKTREES_BASE>/.worktrees/{branch_name}/<REPO_NAME> \
-  -b {branch_name} origin/main
-```
-
-### Preserving relative paths
-
-Some repos reference siblings via relative paths (e.g., `replace example.com/org/repo-a => ../repo-a` in a Go module, or symlinks like `repo-b/repo-a -> ../repo-a`). When creating a worktree for one repo, symlink the repos you are **not** modifying so the sibling structure is intact:
-
-```bash
-# Example: worktree for <REPO_NAME> only — symlink a sibling repo
-ln -s <WORKTREES_BASE>/<SIBLING_REPO> \
-  <WORKTREES_BASE>/.worktrees/{branch_name}/<SIBLING_REPO>
-```
-
-If **multiple** repos need changes on the same branch, create worktrees for all of them under the same `{branch_name}` directory — they will then be natural siblings:
-
-```bash
-git -C <WORKTREES_BASE>/<REPO_A> worktree add \
-  <WORKTREES_BASE>/.worktrees/{branch_name}/<REPO_A> \
-  -b {branch_name} origin/main
-
-git -C <WORKTREES_BASE>/<REPO_B> worktree add \
-  <WORKTREES_BASE>/.worktrees/{branch_name}/<REPO_B> \
-  -b {branch_name} origin/main
-```
-
-### Working in the worktree
-
-All file edits, builds, tests, and git commands (`git add`, `git commit`, `git push`) must use the worktree path, **not** the main clone:
-
-```bash
-cd <WORKTREES_BASE>/.worktrees/{branch_name}/<REPO_NAME>
-# edit, build, test, commit here
-git push -u origin {branch_name}
-```
-
-### Sub-agents
-
-Pass the worktree path as the repo path when delegating to sub-agents. The instruction "do not create or switch branches" remains valid — the branch is already set up in the worktree.
-
-### Cleanup after merge request / pull request
-
-```bash
-# From the main clone
-git -C <WORKTREES_BASE>/<REPO_NAME> worktree remove \
-  <WORKTREES_BASE>/.worktrees/{branch_name}/<REPO_NAME>
-```
-
-To prune stale worktree metadata (e.g., after a remote branch was deleted):
-
-```bash
-git -C <WORKTREES_BASE>/<REPO_NAME> worktree prune
-```
-
-### Caveats
-
-- **Docker Compose ports/containers are shared** — only one testing session should run infrastructure at a time, or use different port mappings
-- **`.env` files** outside repos are shared and should be treated as read-only by all sessions
-- **Two sessions must not work on the same issue simultaneously** — coordinate with the user before starting
+Worktrees base directory: `<WORKTREES_BASE>`
 
 ---
 
@@ -396,7 +308,6 @@ cd <WORKTREES_BASE>/<SERVICE_3_REPO>
 |----------|------|
 | System overview | `<WORKTREES_BASE>/<DOCS_REPO>/` |
 | Architecture docs | `<WORKTREES_BASE>/<DOCS_REPO>/docs/architecture/` |
-| PRD directory | `<PRD_DIRECTORY>` |
 | Diagrams | `<WORKTREES_BASE>/<DOCS_REPO>/docs/architecture/diagrams/` |
 | Implementation plans | |
 
@@ -407,22 +318,6 @@ cd <WORKTREES_BASE>/<SERVICE_3_REPO>
 ### Docs Root
 
 `docs/`
-
-### Spec Sources
-
-> [FILL IN] PRD directory, `.feature` globs, and/or issue references used by `pw-testing-spec` — or "not configured".
-
----
-
-## Git Tags
-
-> [FILL IN] Track the current version tags for each repository.
-
-| Repo | Current Tag | Versioning Scheme |
-|------|-------------|-------------------|
-| | | |
-| | | |
-| | | |
 
 ---
 
@@ -442,13 +337,10 @@ cd <WORKTREES_BASE>/<SERVICE_3_REPO>
 | `<CONFIG_DIR>` | Configuration folder, relative to the project root | Set by `pw-init` |
 | `<ENV_FILE_PATH>` | Path to `.env` file | `<CONFIG_DIR>/.env` |
 | `<WORKTREES_BASE>` | Base directory for git worktrees and repo clones | `/workspace/my-project` |
-| `<PRD_DIRECTORY>` | Path to PRD files | `/workspace/my-project/docs/product/` |
 | `<REGISTRY_URL>` | Container registry URL | `registry.gitlab.com` |
 | `<REPO_NAME>` | Name of a repository (used in templates) | `my-service` |
 | `<DOCS_REPO>` | Name of the documentation repository | `my-docs` |
 | `<DEPLOY_REPO>` | Name of the deployment/infrastructure repository | `my-deploy` |
 | `<COMPONENT_1>`, `<COMPONENT_2>` | Architecture diagram component names | `API Gateway`, `Backend Service` |
 | `<PROTOCOL>` | Communication protocol between components | `REST`, `gRPC`, `WebSocket` |
-| `<SIBLING_REPO>` | A repo referenced as a sibling via relative paths | `shared-lib` |
-| `<REPO_A>`, `<REPO_B>` | Repo names used in multi-repo worktree examples | `service-a`, `service-b` |
 | `<SERVICE_N_REPO>`, `<SERVICE_N_RUN_COMMAND>` | Repo name and run command for each service (N = 1, 2, 3, …) | `my-api`, `go run ./cmd/server` |

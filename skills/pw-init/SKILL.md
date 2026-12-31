@@ -76,7 +76,7 @@ From the answers, **derive automatically** (do not ask):
 - `GROUP_DASHBOARD`: `<instance>/groups/<group>` (GitLab) or `<instance>/orgs/<org>` (GitHub/Gitea)
 - `{host}`: the lowercase platform (`gitlab` / `github` / `gitea`), which names the host-API reference (`pw-{host}-api`)
 
-**Generate immediately:** Read `./templates/PROJECT.md` — the canonical emittable skeleton — and write it to `<CONFIG_DIR>/PROJECT.md`, populated from the answers: substitute each `{placeholder}` with its derived value and `<CONFIG_DIR>` with the folder from Step 1, and expand every `{not-configured stanza}` to the exact two-line marker defined by the **Not-Configured Marker** in `./references/file-generation-rules.md`. The template's `{not-configured stanza}` tokens mark sections not yet collected. Keep the first line — the `<!-- pw-version: ... -->` version stamp — and all 16 `##` headings exactly as written, in order: they are the canonical **Required Section Headings** in `./references/file-generation-rules.md`. For a fuller per-section structural reference with fill-in examples, see `./references/project-md-reference.md`.
+**Generate immediately:** Read `./templates/PROJECT.md` — the canonical emittable skeleton — and write it to `<CONFIG_DIR>/PROJECT.md`, populated from the answers: substitute each `{placeholder}` with its derived value and `<CONFIG_DIR>` with the folder from Step 1, and expand every `{not-configured stanza}` to the exact two-line marker defined by the **Not-Configured Marker** in `./references/file-generation-rules.md`. The template's `{not-configured stanza}` tokens mark sections not yet collected. Keep the first line — the `<!-- pw-version: ... -->` version stamp — and all 15 `##` headings exactly as written, in order: they are the canonical **Required Section Headings** in `./references/file-generation-rules.md`. For a fuller per-section structural reference with fill-in examples, see `./references/project-md-reference.md`.
 
 Confirm to the user: "PROJECT.md created with your project identity and source control settings."
 
@@ -135,7 +135,7 @@ Ask as a single conversational grouped prompt:
 
 **Generate:** Edit PROJECT.md in place:
 
-**Concurrent Session Isolation section:** Replace the `<!-- not-configured -->` stub with the full worktree documentation from the template, substituting `{worktrees_base}` for all occurrences of `<WORKTREES_BASE>`. The section structure must be preserved exactly (Why worktrees, Directory convention, Creating a worktree, Preserving relative paths, Working in the worktree, Sub-agents, Cleanup, Caveats). Use the first repo from Phase 4 as the example `<REPO_NAME>` in the template commands. If no repos were collected in Phase 4, leave `<REPO_NAME>` as a literal placeholder and add a comment: `<!-- Replace <REPO_NAME> with your primary repository name -->`.
+**Concurrent Session Isolation section:** Replace the `<!-- not-configured -->` stub with this one line and nothing else (the worktree instructions are in `shared/worktree-setup.md`): ``Worktrees base directory: `{worktrees_base}` ``
 
 **Container Registry section:** If a registry was provided, generate the `## Container Registry` section using the structure in `./references/section-templates.md`. If none, write: "## Container Registry\n\nNo container registry configured."
 
@@ -147,29 +147,25 @@ Confirm: "Infrastructure sections updated in PROJECT.md."
 
 ## Step 6: Fresh Init — Optional Sections
 
-Ask the user which additional PROJECT.md sections to fill in now (they can add the rest later by re-running `pw-init`). Ask three multi-select questions together; a question with nothing selected skips those sections:
+Ask the user which additional PROJECT.md sections to fill in now (they can add the rest later by re-running `pw-init`). Ask two multi-select questions together; a question with nothing selected skips those sections:
 
 > **Routing & work items:**
-> - Domain Concepts (terminology definitions, signal-to-repo routing, PRD directory path) — needed for `pw-work-item` skill routing
+> - Domain Concepts (terminology definitions, signal-to-repo routing) — needed for `pw-work-item` skill routing
 > - Work Item Conventions (hierarchy & typing, lifecycle & status, comment & body conventions) — optional guidance for the `pw-work-item` skill
 > - Agent Model Tiering (Claude Code only: override the plugin's default sub-agent model tiers)
 >
-> **Service:**
+> **Service & docs:**
 > - API Endpoints (table of your service's primary API endpoints)
 > - Database Schema (table of database tables and their purpose)
 > - Cross-Cutting Concerns (auth flow, message queues, caching, shared data models)
->
-> **Docs & release:**
 > - Design Documentation (paths to your architecture docs, diagrams, PRDs)
-> - Git Tags (current version tags per repo)
 
 For each selected section, ask a focused conversational prompt and generate the section content. Structure each section exactly as below:
 
 **Domain Concepts** — Ask:
 > "For Domain Concepts:
 > - List key domain terms and their definitions (term | definition | where it's used in the codebase)
-> - For issue routing: what domain signals (keywords, feature areas) map to which repo?
-> - What's the path to your PRD files directory? (or 'none')"
+> - For issue routing: what domain signals (keywords, feature areas) map to which repo?"
 
 Generate the `## Domain Concepts` section using the structure in `./references/section-templates.md`.
 
@@ -208,14 +204,9 @@ Generate the `## Cross-Cutting Concerns` section using the structure in `./refer
 **Design Documentation** — Ask:
 > "Where are your architecture docs, diagrams, and implementation plans stored? Provide paths (relative to worktrees base or absolute)."
 > "Which documentation profile should this project use — `lite` (PRD only), `standard` (PRD + SDD; the default), or `full` (adds TSD + a project BRD)? See the taxonomy in `shared/documentation-taxonomy.md`."
-> "What is your docs root (default `docs/`), and where do specs live (PRD directory, `.feature` globs, issue references) for `pw-testing-spec`?"
+> "What is your docs root (default `docs/`)?"
 
-Generate the `## Design Documentation` section using the structure in `./references/section-templates.md` (the profile, docs root, and spec sources are `###` subsections — do **not** add a new `##` heading).
-
-**Git Tags** — Ask:
-> "What are the current version tags for each repo, and what versioning scheme do you use (semver, calendar, etc.)?"
-
-Generate the `## Git Tags` section using the structure in `./references/section-templates.md`.
+Generate the `## Design Documentation` section using the structure in `./references/section-templates.md` (the profile and docs root are `###` subsections — do **not** add a new `##` heading).
 
 For any section the user **skipped**, leave the `<!-- not-configured -->` stub in place.
 
@@ -266,7 +257,7 @@ Read the template file at `skills/pw-init/templates/TEST-MATRIX.md` (in the same
 
 Tell the user: "I've generated TEST-MATRIX.md with your infrastructure pre-filled. The `<!-- REPLACE THIS: ... -->` markers show sections that need your specific service details (container names, ports, health endpoints, browser test flows). Review the file and fill these in."
 
-**For `pw-testing-spec`:** Generate `<CONFIG_DIR>/SPEC-MANIFEST.md` from `skills/pw-init/templates/SPEC-MANIFEST.md`. Keep the `<!-- pw-version: 1.7.0 -->` first line, fill the **Spec Sources** table from the docs root and spec sources in `§ Design Documentation` (PRD directory, `.feature` globs, issue references), and replace the `<!-- REPLACE THIS -->` blocks in `## Test ID Prefixes` and `## Feature Priorities` from the user's answers to the question below. If `§ Design Documentation` has no spec sources (for example, it was skipped), ask where specs live too.
+**For `pw-testing-spec`:** Generate `<CONFIG_DIR>/SPEC-MANIFEST.md` from `skills/pw-init/templates/SPEC-MANIFEST.md`. Keep the `<!-- pw-version: 1.7.0 -->` first line, fill the **Spec Sources** table with where specs live (ask for the PRD directory, `.feature` globs and issue references; when `PROJECT.md` already names them, in `PRD Files` under `§ Domain Concepts` or `Spec Sources` under `§ Design Documentation`, offer those as the default), and replace the `<!-- REPLACE THIS -->` blocks in `## Test ID Prefixes` and `## Feature Priorities` from the user's answers to the question below.
 
 Ask:
 > "For the SPEC-MANIFEST, I need your feature categories. For each feature area in your project, provide:
@@ -320,7 +311,7 @@ If no: note that before using any operational skill they should set `API_TOKEN_E
 
 **State directory:** Run `mkdir -p <PRIMARY_REPO_LOCAL_PATH>/.state-tracking/` to create the directory up-front so it exists before any skill writes state.
 
-**Docs tree:** Scaffold the documentation subtree under the docs root captured in the Design Documentation step (default `docs/`). Create the spec/PRD subdirectory (e.g. `docs/prd/`) and, if the profile is `standard` or `full`, a design subdirectory (e.g. `docs/design/`) with `mkdir -p`. **Never clobber existing `docs/` content** — any current `docs/contributing`, `docs/troubleshooting`, or other files must be left untouched; only add missing directories. Do not create documents here — the `pw-documentation` skill authors those on demand.
+**Docs tree:** Scaffold the documentation subtree under the docs root captured in the Design Documentation step (default `docs/`). Create the spec/PRD directory that `<CONFIG_DIR>/SPEC-MANIFEST.md` names (`prd/` under the docs root when it names none) and, if the profile is `standard` or `full`, a design subdirectory (e.g. `docs/design/`) with `mkdir -p`. **Never clobber existing `docs/` content** — any current `docs/contributing`, `docs/troubleshooting`, or other files must be left untouched; only add missing directories. Do not create documents here — the `pw-documentation` skill authors those on demand.
 
 **Instruction file:** Read `./references/instruction-file.md` and follow it. If a block that was already there has `project-workflows:<old name>`, also Read `./references/update-mode.md` and apply its **1.7.0 step**, showing the changes and asking before you edit.
 

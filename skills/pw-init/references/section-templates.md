@@ -118,15 +118,6 @@ cp .env.example .env      # fill in secrets
 | Domain Signals | Repo |
 |----------------|------|
 {rows from user input}
-
-### PRD Files
-
-{if prd_directory was provided:
-Root: `{prd_directory}`
-
-Read all Markdown files in this directory as PRD inputs. See `SPEC-MANIFEST.md` for extraction rules, test ID prefixes, and feature priorities. The `pw-testing-spec` skill uses these to generate integration tests from your specs.
-}
-{if prd_directory was 'none' or skipped: {not-configured stanza} }
 ```
 
 ## Work Item Conventions
@@ -217,18 +208,4 @@ Read all Markdown files in this directory as PRD inputs. See `SPEC-MANIFEST.md` 
 ### Docs Root
 
 `{docs_root, default docs/}`
-
-### Spec Sources
-
-{PRD directory, `.feature` globs, and/or issue references used by `pw-testing-spec` — or "not configured"}
-```
-
-## Git Tags
-
-```
-## Git Tags
-
-| Repo | Current Tag | Versioning Scheme |
-|------|-------------|-------------------|
-{rows from user input}
 ```
