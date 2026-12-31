@@ -118,7 +118,7 @@ The plugin uses these parts of a tool. A new tool has to offer each one, or the 
 
 ## Data model
 
-The config version (`pw-version`) is `1.7.0`, raised for the new skill names, not for a structure change. A project has one configuration folder: `.project-workflows/` when it holds a `PROJECT.md`, otherwise `.claude/project-config/`, where `pw-init` sets up new projects. Both tools share it and `.state-tracking/`. OpenCode's agent settings live in OpenCode's own config, not in the plugin's.
+The config version (`pw-version`) is `1.7.0`, raised for the new skill names, not for a structure change. A project has one configuration folder: `.project-workflows/` when it holds a `PROJECT.md`, otherwise `.claude/project-config/`. `pw-init` sets up new projects in `.project-workflows/`. Both tools share it and `.state-tracking/`. OpenCode's agent settings live in OpenCode's own config, not in the plugin's.
 
 ## Error handling & failure modes
 
@@ -176,7 +176,7 @@ This is what the work items (`#`) and their merge requests (`!`) record before t
 | Skill names | On OpenCode, another source's `code-review` and the plugin's `pw-` skills were all listed (!84) |
 | Sub-agent models | `pw-development` on OpenCode against a fake GitLab: nothing set, `general` set, `pw-code-exploration` set (5 of 5) and a missing model all behaved as designed (#88) |
 | Installation | On OpenCode, following the README from an empty home folder listed all 11 skills, and a newer tag was picked up (!85) |
-| Configuration folder | On Claude Code (`claude-sonnet-5-6`), against a stand-in GitLab: each folder, both, neither, update mode and a sub-agent in a worktree behaved as designed, the last two before the rule's wording was tightened. On OpenCode (free models), `pw-work-item` used each folder and both; with no configuration, 1 of 2 runs on `big-pickle` went on anyway. The rule was then tightened, and the later changes to it were run on Claude Code only (#105) |
+| Configuration folder | On Claude Code (`claude-sonnet-5-6`), against a stand-in GitLab: each folder, both, neither, update mode and a sub-agent in a worktree behaved as designed, the last two before the rule's wording was tightened. On OpenCode (free models), `pw-work-item` used each folder and both; with no configuration, 1 of 2 runs on `big-pickle` went on anyway. The rule was then tightened, and the later changes to it were run on Claude Code only (#105). A new setup wrote to `.project-workflows/` and `pw-work-item` then used it, on Claude Code and on OpenCode (`iceman-free`). The question about a guide that names another folder, and a replaced configuration keeping its folder, were run on Claude Code only (#115) |
 | Instruction files | `pw-init` on Claude Code placed the block for each project layout, and Claude Code loaded it (!86). On OpenCode, `AGENTS.md` wins, and `.claude/CLAUDE.md` and `@` imports are not read (#90) |
 
 Each release after 2.0.0 repeats the OpenCode installation check in the maintainers' release guide. It lists skills with `/skills`, because a search in the `@` list returns at most 10.

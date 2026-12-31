@@ -70,7 +70,7 @@ Run the `pw-init` skill to scaffold configuration files for your project:
 /project-workflows:pw-init
 ```
 
-This creates the following files in `.claude/project-config/`:
+This creates the following files in `.project-workflows/`. A project that already has its configuration in `.claude/project-config/` keeps using that folder. Everyone on a project needs plugin version 2.1.0 or later to read `.project-workflows/`.
 
 | File | Purpose |
 |------|---------|
@@ -147,7 +147,7 @@ The tiers, `PROJECT.md § Agent Model Tiering` and the variables above do not ap
 
 ### Installing on OpenCode
 
-1. Clone the repository at a release tag (`v2.0.0` or later):
+1. Clone the repository at a release tag (`v2.0.0` or later, or `v2.1.0` or later if a project keeps its configuration in `.project-workflows/`):
    ```bash
    git clone --branch v2.0.2 https://github.com/segFallt/project-workflow-claude-plugin.git ~/project-workflow-claude-plugin
    ```
