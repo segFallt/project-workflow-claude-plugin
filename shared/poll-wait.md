@@ -11,14 +11,14 @@ The wait is part of the work, and blocking on it is intended. Start it, and re-i
 Run it as `tool-mapping.md` gives for **Run one long command**, on one line and as the whole command (no `source`, `cd` or `&&` around it, so the pre-approved permission rule matches).
 
 ```bash
-python3 <PLUGIN_ROOT>/scripts/poll-until-change.py --host <host> --watch <pipeline|cr-activity> --api-base <API_BASE_URL> --cr <project>:<iid> [--cr ...] --token-env <TOKEN_ENV_VAR> --env-file <ENV_FILE_PATH> [--ignore-self] [--fingerprint '<last fingerprint>'] --max-wait <MAX_WAIT>
+python3 <PLUGIN_ROOT>/scripts/poll-until-change.py --host <host> --watch <pipeline|cr-activity> --api-base <API_BASE_URL> --cr <project>:<iid> [--cr ...] --token-env <TOKEN_ENV_VAR> --env-file <ENV_FILE_PATH> [--ignore-role developer|reviewer] [--fingerprint '<last fingerprint>'] --max-wait <MAX_WAIT>
 ```
 
 - `<PLUGIN_ROOT>`: the `Plugin root:` line of the invoking skill.
 - `<host>`: `gitlab`, `github` or `gitea`, per the `PROJECT.md § Source Control` platform. `<API_BASE_URL>`: that section's API base.
 - `<project>`: the unencoded project path (`<GROUP>/<repo>` or `<OWNER>/<repo>`). `<iid>`: the CR number.
 - `--token-env` takes the variable **name**; the script reads the value from the environment, or from `--env-file` when unset. Never pass a token.
-- `--ignore-self`: activity by the token's own identity (replies, resolves) does not count as a change.
+- `--ignore-role` (`cr-activity` only): the calling skill's role, whose own comments are not a change. Which comments count is in `role-markers.md § Which Comments Count`. On GitLab and Gitea, resolving a thread that holds such a comment is a change too.
 - `<MAX_WAIT>`: `540`, or the seconds left in the caller's wait budget if fewer. The chunk, start-up included, ends within it.
 - Without `--fingerprint`, or for a `--cr` missing from it, the current state is returned at once. A fingerprint from the other `--watch` kind never matches, so keep one per kind.
 

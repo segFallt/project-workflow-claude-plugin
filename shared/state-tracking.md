@@ -77,6 +77,8 @@ fix/17-redis-ack-on-error        →  fix-17-redis-ack-on-error
     "review_round": 2,
     "max_review_rounds": 5,
     "last_checked_at": "2026-04-18T12:30:00Z",
+    "read_time": "2026-04-18T12:30:00Z",
+    "read_ids": [1201, 1202],
     "last_poll_at": "2026-04-18T12:34:56Z",
     "last_fingerprint_pipeline": "group/repo:123=9e4c1b2a7d0f3e58",
     "last_fingerprint_activity": "group/repo:123=3f2a9c0d1e4b5a67"
@@ -98,6 +100,8 @@ fix/17-redis-ack-on-error        →  fix-17-redis-ack-on-error
 
 **Field notes:**
 - `cr` is `null` until the CR is created (Phase 4)
+- `loop.last_checked_at` and `tracked_crs[].last_review_at` are the time of the last check (`shared/role-markers.md`): the newest creation or edit time among the comments that were read. `last_checked_at` is missing until the first read. `last_review_at` is the CR's `created_at` when there was no comment
+- `loop.read_time` and `loop.read_ids` — the time of the last check and the comment ids of the `pw-development` read whose feedback is being handled, saved before the user is asked, so that they survive compaction
 - `cr.reported_head_sha` (optional; absent until the first readiness report) is the CR head SHA stated in the latest Phase 6 readiness report; an explicit merge proceeds only while the CR head still equals it
 - `worktrees` is a map keyed by repo name — supports multi-repo changes
 - `loop.last_poll_at` is updated on every write and at each poll-script chunk exit; doubles as a liveness heartbeat

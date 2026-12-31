@@ -207,28 +207,32 @@ When each script chunk exits: read the state file, reconcile the loop's pointers
 > 3. `review_round` > `max_review_rounds` → pause and ask user; exit only if user says "stop" or "take over manually" → proceed to Phase 7
 
 1. **Initialise or reconcile tracking state:**
-   - **If entering Phase 6 for the first time** (no state file or `loop.review_round` is absent): set `last_checked_at` = now, `review_round` = 0, `max_review_rounds` = 5; update state file with `phase=6`
+   - **If entering Phase 6 for the first time** (no state file or `loop.review_round` is absent): set `review_round` = 0, `max_review_rounds` = 5; update state file with `phase=6`. Leave `last_checked_at` unset: it comes from the first read
    - **On resume (state file has `phase=6`):** restore `last_checked_at`, `review_round`, `max_review_rounds`, and `skipped_items[]` from the state file — do not reset them
 
-2. **Wait for activity** — per `../../shared/poll-wait.md` with `--watch cr-activity --cr <cr.project_id>:<cr.iid> --ignore-self`, from `loop.last_fingerprint_activity` if set; no budget. The first wait after a resume (Phase 1, step 4) runs without `--fingerprint`: it returns at once, so that all feedback is read again before you wait.
+2. **Wait for activity** — per `../../shared/poll-wait.md` with `--watch cr-activity --cr <cr.project_id>:<cr.iid> --ignore-role developer`, from `loop.last_fingerprint_activity` if set; no budget. The first wait after a resume (Phase 1, step 4) runs without `--fingerprint`: it returns at once, so that all feedback is read again before you wait.
    **State reconcile:** Per the **State reconcile** rule above — reconcile `loop.*`, `cr.*`, `worktrees`, and `skipped_items[]`. On exit `5`, re-invoke; on exit `0`:
    a. Fetch CR details via `GET_CR`
    b. **If `state` is `merged`:** Notify the user. Proceed to Phase 7.
    c. **If `state` is `closed`:** Notify the user that the CR was closed unexpectedly. Proceed to Phase 7.
    d. **If conflicts detected:** Handle per **Error Handling** ("CR has conflicts after review fix push"); wait for guidance before continuing.
-   e. Fetch **all** discussions via `GET_CR_DISCUSSIONS` — you MUST paginate through every page of results (see the host-API `§ Pagination`, read per `shared/api-dispatch.md`). Do not stop at the first page. Incomplete discussion data will cause review threads to be silently missed. On GitHub and Gitea, also fetch the general comments: only the issue-comments half of `GET_CR_COMMENTS` (on GitHub, all pages). Its other half repeats the discussions.
-   f. **Identify new actionable feedback** — filter discussions where:
-      - At least one note in the thread was created or updated after `last_checked_at`, OR no bot reply exists on the thread yet
-      - Author is not the bot/agent (exclude notes you have posted yourself)
-      - Group threads by `position.new_path` where available
+   e. Fetch **all** discussions via `GET_CR_DISCUSSIONS` — you MUST paginate through every page of results (see the host-API `§ Pagination`, read per `shared/api-dispatch.md`). Do not stop at the first page. Incomplete discussion data will cause review threads to be silently missed. On GitHub and Gitea, also fetch the general comments: only the issue-comments half of `GET_CR_COMMENTS` (on GitHub, all pages). Its other half repeats the discussions. Note this read's time of the last check (`../../shared/role-markers.md § Which Comments Count`) and which threads are resolved:
+      - **GitLab:** a note's `resolved`
+      - **Gitea:** the `resolver` of the thread's first comment
+      - **GitHub:** the discussions do not say. Run the query that lists the threads in the `RESOLVE_CR_THREAD` recipe, where `fullDatabaseId` (a string) is the `id` of a thread's first comment. A thread that the query does not return counts as open
+   f. **Identify new actionable feedback** — only a comment that counts (same section) is feedback; which account wrote it does not matter. Take a discussion that has one and is either:
+      - **open**, and that comment was created or updated after `last_checked_at`, or the thread has no reply of a developer session (one that starts with the developer marker)
+      - **resolved**, and that comment was **created** after `last_checked_at`, because a reply may leave a thread resolved and resolving moves only the edit time
 
-      On GitHub and Gitea, general comments and the texts of reviews are not threads. Filter them by these rules instead (`last_checked_at` does not apply); one is actionable only if all hold:
-      - It has text, and it is not a draft review (`state: "PENDING"`)
-      - It does not start with the developer's role marker (`../../shared/role-markers.md`)
-      - It asks for a change or an answer. These do not: an approval, a status comment, a review summary whose critical findings, warnings and suggestions all have their own threads (praise needs none), and the reviewer's notes about conflicts and about the last round
-      - No general comment that starts with the developer's role marker links to its `html_url`. Compare the whole address: `…#issuecomment-12` is also the start of `…#issuecomment-123`
+      GitLab moves the edit time of a general comment when the first reply turns it into a thread. So in a thread without `position` that a developer session answered, ignore the first comment's edit time unless it is more than 5 seconds after that first reply.
 
-3. **If no new actionable feedback:** Update `last_checked_at` = now; `review_round` is unchanged.
+      While `last_checked_at` is unset, nothing is after it: take only open threads without a reply of a developer session.
+
+      On GitHub and Gitea, general comments and the texts of reviews are not threads, and `last_checked_at` does not apply to them: one that counts is open until a general comment that starts with the developer's role marker links to its `html_url`. Compare the whole address: `…#issuecomment-12` is also the start of `…#issuecomment-123`.
+
+      Of threads and these items alike, leave out what asks for neither a change nor an answer: an approval, a status comment, a review summary whose critical findings, warnings and suggestions all have their own threads (praise needs none), and the reviewer's notes about conflicts and about the last round. Group threads by `position.new_path` where available.
+
+3. **If no new actionable feedback:** Set `last_checked_at` = the time of the last check from step 2e (leave it as it is when no comment was read); `review_round` is unchanged.
    - **If no threads are open** (nothing left to address), the head differs from `cr.reported_head_sha` (or it is unset), and the latest pipeline for that head succeeded (`GET_CR_PIPELINES`): give a readiness report — the CR is **ready for a maintainer to merge** at head `{head_sha}`, taken from this poll's `GET_CR` (GitLab `diff_refs.head_sha`/`sha`; GitHub/Gitea `head.sha`) — and write that SHA to `cr.reported_head_sha`. Never offer to merge. The report is a progress note, not your final reply: do not end your turn.
    - **If the user explicitly instructs you to merge this CR** (see Role & Objective): read `./references/explicit-merge.md` and follow it.
    - Return to step 2.
@@ -236,9 +240,9 @@ When each script chunk exits: read the state file, reconcile the loop's pointers
 4. **If new actionable feedback is found:**
    a. Increment `review_round`. Do not write it to the state file until step c: a session that ends before the approval reads the same feedback again, and must not count the round twice.
    b. **If `review_round` > `max_review_rounds`:** Pause and handle per **Error Handling** ("Max review rounds exceeded"). If the user says stop, proceed to Phase 7.
-   c. Present the **Review Feedback Report** (template: `./templates/review-feedback-report.md`) to the user and wait for approval before making any changes. Once approved, write the state file with the updated `review_round`.
+   c. First save what steps i and k need from step 2e, because the context can be compacted while you wait: the ids of the comments read (`loop.read_ids`) and their time of the last check (`loop.read_time`). Then present the **Review Feedback Report** (template: `./templates/review-feedback-report.md`) to the user and wait for approval before making any changes. Once approved, write the state file with the updated `review_round`.
    d. Fetch CR changes via `GET_CR_DIFF` (paginate through all pages) to provide diff context to the sub-agent
-   e. Read `./sub-agents/review-feedback.md` and dispatch a sub-agent with it, passing all unresolved discussions (on GitHub and Gitea also the general comments and review texts from step 2f), the diff, the worktree path, and the original Design Document
+   e. Read `./sub-agents/review-feedback.md` and dispatch a sub-agent with it, passing every discussion that was presented (resolved ones too; on GitHub and Gitea also the presented general comments and review texts), the diff, the worktree path, and the original Design Document
    f. After the sub-agent completes, run lint and tests locally in the worktree:
       - See the **Commands** subsection for each repo in `PROJECT.md § Repository Locations`
       - If lint/tests fail, fix before pushing (delegate to implementation sub-agent if non-trivial)
@@ -256,16 +260,16 @@ When each script chunk exits: read the state file, reconcile the loop's pointers
       : "${<API_TOKEN_ENV_VAR>:?not set in the environment or <ENV_FILE_PATH>}"
       PUSH_URL="<push URL per worktree-setup Step 3>" && git -C <WORKTREE_PATH> push "$PUSH_URL" {branch_name}
       ```
-   i. For each discussion in `changes_made` from the sub-agent output:
+   i. Before you resolve the first thread, fetch the discussions once more. Then, for each discussion in `changes_made` from the sub-agent output:
       - Post a reply via `REPLY_TO_CR_THREAD`: the role lines (`../../shared/role-markers.md`), then the sub-agent's `reply_text`
-      - Resolve the thread via `RESOLVE_CR_THREAD`
+      - Resolve the thread via `RESOLVE_CR_THREAD`, unless it now holds a comment that counts and whose `id` is not in `loop.read_ids`, because it is new or was still a draft (compare `id`s, not times). Leave such a thread open
    j. For each item in `skipped` from the sub-agent output:
       - Post a reply via `REPLY_TO_CR_THREAD`: the role lines (`../../shared/role-markers.md`), then the sub-agent's `reply_text` (do **not** resolve the thread — leave it open for the reviewer)
       - Present the reason to the user and ask for guidance
       - Write the state file with the updated `skipped_items[]`.
 
       **Items that are not threads** (general comments and review texts): steps i and j do not reply in a thread or resolve for them. Answer each with `POST_CR_COMMENT`, also when it was skipped: the role lines (`../../shared/role-markers.md`), a line with only the item's link (its `discussion_id`), an empty line, then the `reply_text`. Post **one** answer per link: if the sub-agent returns a link more than once, in either list, put all its texts in that answer. For a skipped one, still present the reason and write `skipped_items[]` as in step j.
-   k. Update `last_checked_at` = now
+   k. Set `last_checked_at` = `loop.read_time` (the time of the last check from step 2e), not from the read in step 4i, so that a comment written during this round is still new
    l. **Return to Phase 5** (the push triggered a new CI pipeline — monitor it before checking reviews again)
 
 ### Phase 7: Cleanup

@@ -1,6 +1,6 @@
 [
   {"id": "d1", "individual_note": false, "notes": [
-    {"id": 101, "type": "DiffNote", "body": "Please rename this.", "author": {"id": 9, "username": "review-bot"},
+    {"id": 101, "type": "DiffNote", "body": "<!-- pw-role: reviewer -->\nPlease rename this.", "author": {"id": 9, "username": "review-bot"},
      "created_at": "2026-10-05T15:49:35.416Z", "updated_at": "2026-10-05T15:49:35.416Z",
      "system": false, "resolvable": true, "resolved": false, "resolved_by": null, "resolved_at": null,
      "position": {"new_path": "src/a.ts", "new_line": 4}}

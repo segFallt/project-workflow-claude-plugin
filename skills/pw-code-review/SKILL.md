@@ -56,7 +56,7 @@ Read the **Source Control** section of `<CONFIG_DIR>/PROJECT.md` for:
 
 **Token selection:**
 - Use `REVIEW_TOKEN_ENV_VAR` as the token for all API calls made during review.
-- If it is in neither the environment nor the file, use `API_TOKEN_ENV_VAR`, loaded the same way, and tell the user at the start of the run that `REVIEW_TOKEN_ENV_VAR` is missing: with the general token, replies by that account will not wake the Phase 2 loop, only pushes and state changes. Tell them too that on a shared account the host may refuse the approval, and that an approval by the author's account does not replace a second person's.
+- If it is in neither the environment nor the file, use `API_TOKEN_ENV_VAR`, loaded the same way, and tell the user at the start of the run that `REVIEW_TOKEN_ENV_VAR` is missing, so reviews are posted with the general token's account. Tell them too that on a shared account the host may refuse the approval, and that an approval by the author's account does not replace a second person's.
 - Load the selected token as the host API's `## Authentication` section describes. If neither token is found, stop and name both variables and the file.
 - Never use the project owner's personal credentials.
 
@@ -94,7 +94,7 @@ This skill operates in two phases:
 - **Phase 1: Initial Review Sweep** — one pass through all open CRs. To discover new CRs periodically, repeat this skill on a timer (`../../shared/tool-mapping.md`). The timer handles finding *new* CRs; Phase 2 handles tracking CRs that already received feedback.
 - **Phase 2: Feedback Monitoring Loop** — after the sweep, waits on the poll script for activity on any CR that received `request_changes` until it is merged or closed, or a review ends with `approve`.
 
-**Activity-detection rule (referenced by both phases):** Relative to a **baseline timestamp**, a CR has new activity if EITHER (a) the CR's `updated_at` is newer than the baseline (code was pushed or metadata changed), OR (b) a comment — not authored by the review bot (this skill's own `<!-- claude-review -->` output) — has `created_at` after the baseline; in **Phase 2**, a non-bot discussion reply counts as well. The baseline differs by phase: **Phase 1** uses the `created_at` of the most recent comment containing the `<!-- claude-review -->` marker (found via `GET_CR_COMMENTS`, read in full as its recipe says) — it evaluates comments only, not discussions; **Phase 2** uses the tracked CR's `last_review_at`. If there is new activity → re-review; otherwise → skip (already reviewed).
+**Activity-detection rule (referenced by both phases):** The **last summary** of a CR is its newest comment that starts with `<!-- pw-role: reviewer -->` followed by `<!-- claude-review -->`, or with `<!-- claude-review -->` alone; a quoted summary is not one. Its line `<!-- pw-reviewed: <head SHA> <time> -->` records the reviewed commit and that review's time of the last check, in UTC (the CR's `created_at` if there was no comment yet). A CR has new activity if EITHER (a) its head commit (`GET_CR`) differs from the reviewed commit, OR (b) a comment that counts (`../../shared/role-markers.md § Which Comments Count`) was created after the **baseline**: the time in that line in **Phase 1**, the tracked CR's `last_review_at` in **Phase 2**. A last summary without that line is from an older version: that is new activity. An edited comment, a resolved thread and the CR's `updated_at` are not. If there is new activity → re-review; otherwise → skip (already reviewed).
 
 **Tracking-list persistence (referenced by both phases):** After any change to `tracked_crs` (adding or removing a CR), write the updated list to `<PRIMARY_REPO_LOCAL_PATH>/.state-tracking/code-review/tracking.json` using the atomic write pattern from `../../shared/state-tracking.md`. When `tracked_crs` becomes empty, delete the state file:
 ```bash
@@ -126,8 +126,8 @@ Never try the approval with another token. Whatever the outcome, the review is f
 
 1. **Fetch open CRs** — call the `LIST_OPEN_CRS` operation
 2. **For each CR**, evaluate skip conditions (see below)
-3. **For non-skipped CRs**, check deduplication — apply the **Activity-detection rule** (above) with the Phase 1 baseline (the most recent `<!-- claude-review -->` comment's `created_at`). Re-review if there is new activity; otherwise skip.
-4. **Fetch CR changes** (full diff) via `GET_CR_DIFF` (paginate through all pages) for CRs that need review
+3. **For non-skipped CRs**, check deduplication: read the comments with `GET_CR_COMMENTS`, in full as its recipe says (on GitHub and Gitea also the reviews of `GET_CR_DISCUSSIONS`, for their texts), note their time of the last check (`../../shared/role-markers.md § Which Comments Count`) and apply the **Activity-detection rule** (above). Review a CR that has no last summary (steps 4–8) or has new activity; otherwise skip. A CR that has a last summary and new activity gets a re-review, so that the comments are read and its threads are followed up: handle it with Phase 2 steps 4a–4h instead of steps 4–8. Take `review_round` from the tracking list, or 1 if the CR is not on it (the round limit then counts afresh), the previous findings from the last summary, and the comments read here for those of Phase 2 step 2. After `request_changes`, add the CR to the monitoring list if it is not there; then go on with the next CR.
+4. For CRs that need review, call `GET_CR` and keep its head commit (the reviewed commit: `diff_refs.head_sha`/`sha` on GitLab, `head.sha` on GitHub/Gitea), then **fetch CR changes** (full diff) via `GET_CR_DIFF` (paginate through all pages)
 5. **Fetch linked issues** — for each CR that needs review, gather them for the sub-agent:
    - Call `GET_CR_LINKED_ISSUES`.
    - Add the issues that it did not return but the CR description (`description` on GitLab, `body` on GitHub and Gitea, from `LIST_OPEN_CRS` or `GET_CR`) names as closed or as the work the CR belongs to, such as "Fixed #12", "Part of #12", "Relates to group/project#12" or "Work item:" with a link. An issue mentioned for another reason, such as a follow-up or an example, is not linked.
@@ -135,13 +135,13 @@ Never try the approval with another token. Whatever the outcome, the review is f
    - Read with `GET_ISSUE` each linked issue whose title and description `GET_CR_LINKED_ISSUES` did not return, in the project that the reference names (a bare `#12` is the CR's own project).
    - If an issue cannot be read (an error answer, or a link to another host), go on with this CR's review and pass the reference on as "could not be read". The **Error Handling** rule to skip to the next CR does not apply.
    - Note each issue's title, description, labels, URL, and whether the merge closes it (`GET_CR_LINKED_ISSUES` returned it, or the description names it as closed).
-6. **Delegate to the Initial Review Sub-Agent** — read `./sub-agents/initial-review.md` and dispatch a sub-agent with it, passing the diff, CR metadata, review standards, and any linked issue context
+6. **Delegate to the Initial Review Sub-Agent** — read `./sub-agents/initial-review.md` and dispatch a sub-agent with it, passing the diff, CR metadata, review standards, and any linked issue context.
 7. **Post findings** based on sub-agent output, in this order. Every comment starts with the role lines (read `../../shared/role-markers.md`):
    a. Post inline comments per the **Inline Comments** section in `./templates/comment-formatting.md` (canonical rule for which findings go inline, praise handling, and post-failure fallback)
-   b. Last, post the summary comment via `POST_CR_COMMENT` using the Summary Comment template (see `./templates/comment-formatting.md`)
+   b. Last, post the summary comment via `POST_CR_COMMENT` using the Summary Comment template (see `./templates/comment-formatting.md`); its `pw-reviewed` line takes the head commit from step 4 and the time from step 3
 8. **Approve or revoke** based on verdict:
    - If verdict is `approve` → follow the **Approval rule** above; then, whatever its outcome, remove the CR from the tracking list if it is there (an earlier session can have added it) and **persist the tracking list** (per the Tracking-list persistence rule above)
-   - If verdict is `request_changes` → call `UNAPPROVE_CR` and follow the **Withdrawal rule** above; **add the CR to the monitoring list** for Phase 2 (record `project_id`, `cr_id`, `web_url`, `last_review_at` = timestamp of the review comment just posted, `review_round` = 1); write the updated tracking list to `<PRIMARY_REPO_LOCAL_PATH>/.state-tracking/code-review/tracking.json` using the atomic write pattern from `../../shared/state-tracking.md`
+   - If verdict is `request_changes` → call `UNAPPROVE_CR` and follow the **Withdrawal rule** above; **add the CR to the monitoring list** for Phase 2 (record `project_id`, `cr_id`, `web_url`, `last_review_at` = the time in the summary's `pw-reviewed` line, `review_round` = 1); write the updated tracking list to `<PRIMARY_REPO_LOCAL_PATH>/.state-tracking/code-review/tracking.json` using the atomic write pattern from `../../shared/state-tracking.md`
 9. **Proceed to Phase 2** when all CRs have been processed
 
 ### Phase 2: Feedback Monitoring Loop
@@ -156,7 +156,7 @@ Never try the approval with another token. Whatever the outcome, the review is f
 > A poll result that `../../shared/poll-wait.md` says to stop on always ends the loop.
 > If you exit this loop, you MUST announce: "Exiting feedback monitoring loop because: {reason}."
 
-After the sweep, monitor all CRs in the tracking list until each is resolved. The Phase 1 dedup logic (`<!-- claude-review -->` marker check) applies only to the sweep; Phase 2 uses `last_review_at` timestamps for activity detection.
+After the sweep, monitor all CRs in the tracking list until each is resolved. Phase 2 applies the same **Activity-detection rule** as the sweep, with `last_review_at` as the baseline.
 
 **State reconcile (every chunk exit):** Each poll-script chunk is one poll iteration. When it exits (`<PRIMARY_REPO_LOCAL_PATH>` resolved as in step 0 above):
 1. Read `<PRIMARY_REPO_LOCAL_PATH>/.state-tracking/code-review/tracking.json` via Python 3
@@ -164,32 +164,32 @@ After the sweep, monitor all CRs in the tracking list until each is resolved. Th
 3. Update `updated_at` = now and write the state file atomically
 4. If the file does not exist, write the current in-memory `tracked_crs` to disk immediately
 
-1. **Wait for activity** — one call per `../../shared/poll-wait.md` for the whole tracking list: `--watch cr-activity --ignore-self`, one `--cr <project_id>:<cr_id>` per tracked CR, `--token-env` = the token selected above, and `--fingerprint` = the tracked CRs' `last_fingerprint` values, comma-joined. On exit `5`, re-invoke. On exit `0`, store each target's `fingerprint` entry in that CR's `last_fingerprint`, then for each CR in `changed`:
+1. **Wait for activity** — one call per `../../shared/poll-wait.md` for the whole tracking list: `--watch cr-activity --ignore-role reviewer`, one `--cr <project_id>:<cr_id>` per tracked CR, `--token-env` = the token selected above, and `--fingerprint` = the tracked CRs' `last_fingerprint` values, comma-joined. On exit `5`, re-invoke. On exit `0`, store each target's `fingerprint` entry in that CR's `last_fingerprint`, then for each CR in `changed`:
    a. Fetch CR details via `GET_CR`
    b. **If `state` is `merged`:** Log the merge, remove from tracking list, and **persist the tracking list** (see the Tracking-list persistence rule above — deletes the state file if `tracked_crs` becomes empty)
    c. **If `state` is `closed`:** Log the closure, remove from tracking list, and **persist the tracking list** (per the Tracking-list persistence rule above)
    d. **If the CR has merge conflicts** (check the conflict field per the host-API `§ Field Reference`, read per `shared/api-dispatch.md`): Post a conflicts note below the role lines (`../../shared/role-markers.md`) if one does not already exist (a comment that contains "This CR has merge conflicts" is one, with or without role lines): "⚠️ This CR has merge conflicts. Please resolve before re-review." Skip re-review this iteration
 
-2. **Detect author activity** on each changed CR — apply the **Activity-detection rule** (above) with the Phase 2 baseline (`last_review_at`).
+2. **Detect activity** on each changed CR: read the comments as in Phase 1 step 3 (they hold the last summary), note their time of the last check, and apply the **Activity-detection rule** (above) with the Phase 2 baseline (`last_review_at`).
 
 3. **If no new activity on any changed CR:** Return to step 1.
 
 4. **If new activity is detected on a CR:**
    a. Increment `review_round`
    b. **If `review_round` > 5:** Post a comment, below the role lines (`../../shared/role-markers.md`): "This CR has been through {review_round} review rounds. Stepping back to avoid noise — please request a re-review when ready." Remove from tracking list and **persist the tracking list** (per the Tracking-list persistence rule above). Continue loop for remaining CRs.
-   c. Fetch CR changes (full diff) via `GET_CR_DIFF` (paginate through all pages)
+   c. Call `GET_CR` and keep its head commit, then fetch CR changes (full diff) via `GET_CR_DIFF` (paginate through all pages)
    d. Fetch linked issues as in Phase 1 step 5
-   e. Fetch **all** discussions via `GET_CR_DISCUSSIONS` — you MUST paginate through every page of results (see the host-API `§ Pagination`, read per `shared/api-dispatch.md`). Pass the complete discussion set to the sub-agent so it understands what was previously flagged and how the author responded. Do not stop at the first page — incomplete data will cause review threads to be silently missed. Give the sub-agent the role of each comment and reply, from how its text starts (`../../shared/role-markers.md`): the developer marker is developer agent, the reviewer marker is reviewer agent, anything else is other. A first comment without a role marker that starts with `**🚨 Critical:**`, `**⚠️ Warning:**` or `**💡 Suggestion:**` is also a reviewer agent's (an older version wrote it). A reviewer agent started a thread only when the first comment is a reviewer agent's.
+   e. Fetch **all** discussions via `GET_CR_DISCUSSIONS` — you MUST paginate through every page of results (see the host-API `§ Pagination`, read per `shared/api-dispatch.md`). Pass the complete discussion set to the sub-agent so it understands what was previously flagged and how the author responded. Do not stop at the first page — incomplete data will cause review threads to be silently missed. Give the sub-agent the role of each comment and reply, from how its text starts (`../../shared/role-markers.md`): the developer marker is developer agent, the reviewer marker is reviewer agent, anything else is other. A first comment without a role marker that starts with `**🚨 Critical:**`, `**⚠️ Warning:**` or `**💡 Suggestion:**` is also a reviewer agent's (an older version wrote it). A reviewer agent started a thread only when the first comment is a reviewer agent's. On GitHub and Gitea the discussions hold no general comments, so pass those from step 2 along with them. Leave out the comments of a draft review.
    f. **Delegate to the Re-Review Sub-Agent** — read `./sub-agents/re-review.md` and dispatch a sub-agent with it
    g. **Post updated findings and manage inline threads**, in this order. Every comment and reply starts with the role lines (read `../../shared/role-markers.md`):
       - Post inline comments per the **Inline Comments** section in `./templates/comment-formatting.md`, leaving out findings that have an entry in `threads_to_reply`: the steps below reply to them or post them inline
       - Resolve or reply only in a thread that a reviewer agent started (step e): skip any other id in `threads_to_resolve` or `threads_to_reply`. If the id came with a reply, post the finding as a new inline comment instead
       - For each discussion ID in `threads_to_resolve` from the sub-agent output, call `RESOLVE_CR_THREAD` to mark it as resolved (the prior issue has been fixed by the author). Skip the resolve where the host lacks the endpoint (Gitea below 1.26 — see the capability-gating note below); never error
       - For each `{discussion_id, reply_text}` in `threads_to_reply`, call `REPLY_TO_CR_THREAD` on the mapped thread instead of posting a duplicate inline comment. Fallbacks (never error): if the finding no longer maps to a prior thread because the line has moved, post a new inline comment via `POST_CR_INLINE_COMMENT`; if the host lacks a threaded-reply endpoint (GitLab/GitHub always have one; Gitea only on 1.27+ — see the pw-gitea-api SKILL.md `§ REPLY_TO_CR_THREAD`), post a new inline comment instead
-      - Last, post the summary comment via `POST_CR_COMMENT` (include round number, see `./templates/comment-formatting.md`)
+      - Last, post the summary comment via `POST_CR_COMMENT` (include round number; its `pw-reviewed` line takes the head commit from step 4c and the time from step 2; see `./templates/comment-formatting.md`)
    h. **Approve or revoke** based on new verdict:
       - If verdict is `approve` → follow the **Approval rule** above; then, whatever its outcome, remove the CR from the tracking list and **persist the tracking list** (per the Tracking-list persistence rule above)
-      - If verdict is `request_changes` → call `UNAPPROVE_CR` and follow the **Withdrawal rule** above; update `last_review_at` = now; continue tracking
+      - If verdict is `request_changes` → call `UNAPPROVE_CR` and follow the **Withdrawal rule** above; set `last_review_at` = the time in this summary's `pw-reviewed` line; continue tracking
    i. Return to step 1
 
 5. **Exit loop** when the tracking list is empty (each monitored CR is merged or closed, or its review ended with `approve`)
@@ -209,7 +209,7 @@ Skip a CR (do not review) if any of the following are true:
 | Condition | How to detect |
 |-----------|---------------|
 | Draft / WIP | `draft == true` OR title starts with `WIP:` or `Draft:` |
-| Already reviewed (no new activity) | `<!-- claude-review -->` marker found in comments AND `updated_at` ≤ review comment `created_at` AND no non-bot comments created after the review comment |
+| Already reviewed (no new activity) | A last summary exists and the **Activity-detection rule** finds no new activity |
 | Zero changes | CR has zero changed files (check the changes/files field per the host-API `§ Field Reference`, read per `shared/api-dispatch.md`) |
 | Merge conflicts | CR has merge conflicts (check the conflict field per the host-API `§ Field Reference`, read per `shared/api-dispatch.md`) — leave a short note below the role lines (`../../shared/role-markers.md`): "⚠️ This CR has merge conflicts. Please resolve before review." (only if no such note exists yet: a comment that contains "This CR has merge conflicts" is one, with or without role lines) |
 

@@ -340,7 +340,7 @@ curl -s -X POST \
   -H "Authorization: Bearer $<API_TOKEN_ENV_VAR>" \
   -H "Content-Type: application/json" \
   -d '{
-    "query": "query { repository(owner: \"<OWNER>\", name: \"{repo_name}\") { pullRequest(number: {pull_number}) { reviewThreads(first: 100) { nodes { id isResolved comments(first: 1) { nodes { body path line } } } } } } }"
+    "query": "query { repository(owner: \"<OWNER>\", name: \"{repo_name}\") { pullRequest(number: {pull_number}) { reviewThreads(first: 100) { nodes { id isResolved comments(first: 1) { nodes { fullDatabaseId body path line } } } } } } }"
   }' \
   "https://api.github.com/graphql"
 ```

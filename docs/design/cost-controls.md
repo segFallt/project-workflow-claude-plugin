@@ -102,14 +102,14 @@ The wait starts, and is repeated, in the same turn until the skill's exit condit
 python3 <plugin root>/scripts/poll-until-change.py \
   --host gitlab|github|gitea --watch pipeline|cr-activity \
   --api-base URL --cr <project>:<iid> [--cr ...] --token-env VAR \
-  [--env-file P] [--ignore-self] [--fingerprint '<prev>'] \
+  [--env-file P] [--ignore-role developer|reviewer] [--fingerprint '<prev>'] \
   [--max-wait 540] [--interval s] [--max-interval 300] [--max-auth-failures 3]
 ```
 
 - **Inputs.** The token is read from the named environment variable or the env-file, never from an argument.
 - **Output.** JSON on stdout: `fingerprint`, `changed[]`, `elapsed_s`, and `targets` keyed `project:iid`, each with its own fingerprint and a summary.
 - **Pipeline summary.** `status` (`none`, `running`, `success`, `failed`, `canceled`, `skipped`), `terminal`, `host_status`, `sha`.
-- **Activity material.** Change request state (`open`, `merged`, `closed`), head SHA and the latest foreign note or resolve timestamp. `--ignore-self` excludes the token identity's own activity, resolved from the token at start-up.
+- **Activity material.** Change request state (`open`, `merged`, `closed`), head SHA and the sorted set of comments that count (`shared/role-markers.md`), each with its kind, id, edit time and whether it is resolved. A set, not the newest time: Gitea moves no time when a thread is resolved, and GitHub dates a submitted inline comment by its draft. `--ignore-role` also leaves out the comments that start with that role's marker. On GitLab, the edit that the role's own first reply causes on a general comment (it turns it into a thread) is not counted. The script does not look up the token's account, so a rejected token is reported after `--max-auth-failures` polls.
 - **Fingerprint.** A digest of sorted-key JSON, one `project:iid=hash` entry per target. A fingerprint from the other `--watch` kind never matches, so coordinators keep one per kind.
 - **Exit codes.**
 
