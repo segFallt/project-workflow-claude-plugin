@@ -295,8 +295,10 @@ REVIEW_TOKEN_ENV_VAR=
 REPO_HOST_URL=
 ```
 
-Ask the user:
-> "The `.env` file is optional when the token is already set in your environment. Would you like to create it now? It will be written directly to `.claude/project-config/.env` — your token will not be stored anywhere else. (Make sure `.claude/project-config/.env` is in your `.gitignore`.) If yes, provide your API token value."
+Apply the **Credential File Rule** in `./references/file-generation-rules.md` to `.claude/project-config/.env`, even if the user will create that file later.
+
+Do not ask for a token when the file is tracked or the rule says to write none: explain why. Do not ask either when the file exists already: say that it is left unchanged, and do not open it. Otherwise ask the user:
+> "The `.env` file is optional when the token is already set in your environment. Would you like to create it now? It will be written directly to `.claude/project-config/.env` — your token will not be stored anywhere else. If yes, provide your API token value."
 
 If yes: create `.claude/project-config/.env` with `API_TOKEN_ENV_VAR={token}` and the other two variables empty with comments.
 
@@ -331,7 +333,8 @@ Print a tailored completion summary:
 ### Needs Your Attention
 {For each <!-- REPLACE THIS --> marker left in TEST-MATRIX.md, list the section}
 {For each <!-- not-configured --> section in PROJECT.md, list it}
-{If .env was not created: "Set API_TOKEN_ENV_VAR in your environment, or copy .env.example to .env and fill it in"}
+{If Step 8 found the credential file tracked, or git could not protect it, whether or not the file exists: the reason, then "Set API_TOKEN_ENV_VAR in your environment. Do not put a token in the credential file until this is fixed"}
+{Otherwise, if there is no `.env`: "Set API_TOKEN_ENV_VAR in your environment, or copy .env.example to .env and fill it in"}
 
 ### Skipped (configure later with pw-init)
 {list any skills/sections the user deferred}
@@ -339,6 +342,6 @@ Print a tailored completion summary:
 ### Next Steps
 1. {If PROJECT.md sections are unfilled}: Fill in the remaining sections of PROJECT.md
 2. {If TEST-MATRIX.md has REPLACE THIS markers}: Review TEST-MATRIX.md and fill in service-specific checks
-3. {If .env not yet created}: Set your API token in the environment, or copy .env.example → .env and add it
+3. {If .env not yet created}: Set your API token in the environment, or copy .env.example → .env and add it. If Step 8 found the file tracked or unprotected, name only the environment
 4. You're ready to use: {list the skills that are now configured}
 ```

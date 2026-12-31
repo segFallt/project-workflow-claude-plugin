@@ -4,7 +4,7 @@
 
 ### U1: Status Dashboard
 
-Read all 5 config files (if they exist). For each, report:
+Read the 4 config files (`PROJECT.md`, `STANDARDS.md`, `TEST-MATRIX.md`, `SPEC-MANIFEST.md`), if they exist. For the credential file (defined under **Credential File Check**), never open it: report whether it exists and whether `grep -Eq '^(export )?API_TOKEN_ENV_VAR=.' <file>`, which prints nothing, finds a token. For each config file, report:
 - **Version stamp** — the `pw-version` value, or "none (legacy file)"
 - **Configured sections** — count of sections that do NOT have `<!-- not-configured -->` stubs
 - **Unconfigured sections** — list of sections that still have `<!-- not-configured -->` stubs
@@ -25,6 +25,12 @@ Example output format:
 ```
 
 Do **U3** before the action menu if any version stamp is older than the current one; if `PROJECT.md`, `STANDARDS.md`, `TEST-MATRIX.md`, `SPEC-MANIFEST.md` or `PRD-MANIFEST.md` has no stamp; or if a `## Project Workflows Configuration` block (see the **1.7.0 step** for where) still has `project-workflows:<old name>`.
+
+### Credential File Check
+
+After U1, and before U3 and the action menu, apply the tests of the **Credential File Rule** (`./file-generation-rules.md`) to the credential file: the one that `PROJECT.md § Source Control` names, or `.env` in `.claude/project-config/` when it names none. A relative path starts at the project root.
+
+When the file is tracked, explain it as the rule's **Tracked file** paragraph says, even when a rule covers it. When no rule covers the file, say so. If it is inside the project folder, show the line that would go into `.gitignore` and ask whether to add it. If yes, add it as the rule says. If no, change nothing. This question is separate from U3's: each has its own answer.
 
 ### U2: Action Menu
 
