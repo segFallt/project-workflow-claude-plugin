@@ -19,6 +19,7 @@
 #   9. Shipped files do not name the internal GitLab host.
 #  10. skills/ and shared/ name no configuration folder (except
 #      shared/config-location.md and skills/pw-init/).
+#  11. skills/ and shared/ do not pipe a variable from echo into python3 or jq.
 #
 # Exits 1 if any check fails, 0 if all pass.
 
@@ -328,6 +329,23 @@ elif [ -z "$hits" ]; then
   pass "skills/ and shared/ name no configuration folder"
 else
   fail "fixed configuration folder (write <CONFIG_DIR>, see shared/config-location.md):"
+  printf '%s\n' "$hits"
+fi
+
+# ── 11. JSON is not passed on with echo ──────────────────────────────────────
+#
+# echo in zsh and dash turns the \n inside a JSON string into a real line break,
+# which the JSON reader rejects. printf '%s' passes the text on unchanged.
+
+rc=0
+hits=$(cd "$REPO_ROOT" && grep -rnE 'echo +(-[a-zA-Z]+ +)?"?\$\{?[A-Za-z_][A-Za-z0-9_]*\}?"? *\| *(python3|jq)' skills shared) || rc=$?
+
+if [ "$rc" -eq 1 ]; then
+  pass "skills/ and shared/ pass no variable from echo into python3 or jq"
+elif [ "$rc" -gt 1 ]; then
+  fail "could not search skills/ and shared/ for echo pipes (grep exit $rc)"
+else
+  fail "variable passed on with echo (use printf '%s'):"
   printf '%s\n' "$hits"
 fi
 

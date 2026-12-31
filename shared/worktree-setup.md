@@ -32,9 +32,9 @@ Resolve the agent's git identity from the repository host API. This identity is 
 : "${<API_TOKEN_ENV_VAR>:?not set in the environment or <ENV_FILE_PATH>}"
 AGENT_USER=$(curl -s -H "PRIVATE-TOKEN: $<API_TOKEN_ENV_VAR>" \
   "<API_BASE_URL>/api/v4/user")
-GIT_USER_NAME=$(echo "$AGENT_USER" | python3 -c \
+GIT_USER_NAME=$(printf '%s' "$AGENT_USER" | python3 -c \
   "import sys,json; u=json.load(sys.stdin); print(u['name'])")
-GIT_USER_EMAIL=$(echo "$AGENT_USER" | python3 -c \
+GIT_USER_EMAIL=$(printf '%s' "$AGENT_USER" | python3 -c \
   "import sys,json; u=json.load(sys.stdin); \
 print(u.get('commit_email') or u.get('email') or u['username']+'@users.noreply.<GITLAB_HOST>')")
 ```
@@ -45,9 +45,9 @@ print(u.get('commit_email') or u.get('email') or u['username']+'@users.noreply.<
 : "${<API_TOKEN_ENV_VAR>:?not set in the environment or <ENV_FILE_PATH>}"
 AGENT_USER=$(curl -s -H "Authorization: Bearer $<API_TOKEN_ENV_VAR>" \
   "<API_BASE_URL>/user")
-GIT_USER_NAME=$(echo "$AGENT_USER" | python3 -c \
+GIT_USER_NAME=$(printf '%s' "$AGENT_USER" | python3 -c \
   "import sys,json; u=json.load(sys.stdin); print(u['name'] or u['login'])")
-GIT_USER_EMAIL=$(echo "$AGENT_USER" | python3 -c \
+GIT_USER_EMAIL=$(printf '%s' "$AGENT_USER" | python3 -c \
   "import sys,json; u=json.load(sys.stdin); \
 print(u.get('email') or str(u['id'])+'+'+u['login']+'@users.noreply.<GITHUB_HOST>')")
 ```
@@ -58,9 +58,9 @@ print(u.get('email') or str(u['id'])+'+'+u['login']+'@users.noreply.<GITHUB_HOST
 : "${<API_TOKEN_ENV_VAR>:?not set in the environment or <ENV_FILE_PATH>}"
 AGENT_USER=$(curl -s -H "Authorization: token $<API_TOKEN_ENV_VAR>" \
   "<GITEA_HOST>/api/v1/user")
-GIT_USER_NAME=$(echo "$AGENT_USER" | python3 -c \
+GIT_USER_NAME=$(printf '%s' "$AGENT_USER" | python3 -c \
   "import sys,json; u=json.load(sys.stdin); print(u['full_name'] or u['login'])")
-GIT_USER_EMAIL=$(echo "$AGENT_USER" | python3 -c \
+GIT_USER_EMAIL=$(printf '%s' "$AGENT_USER" | python3 -c \
   "import sys,json; u=json.load(sys.stdin); \
 print(u.get('email') or u['login']+'@noreply.<GITEA_HOST>')")
 ```
