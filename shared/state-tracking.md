@@ -178,9 +178,9 @@ except (FileNotFoundError, json.JSONDecodeError) as e:
 Extract individual fields:
 
 ```bash
-PHASE=$(echo "$STATE" | python3 -c "import sys,json; print(json.load(sys.stdin)['phase'])")
-REVIEW_ROUND=$(echo "$STATE" | python3 -c "import sys,json; print(json.load(sys.stdin)['loop']['review_round'])")
-CR_IID=$(echo "$STATE" | python3 -c "import sys,json; cr=json.load(sys.stdin).get('cr'); print(cr['iid'] if cr else '')")
+PHASE=$(printf '%s' "$STATE" | python3 -c "import sys,json; print(json.load(sys.stdin)['phase'])")
+REVIEW_ROUND=$(printf '%s' "$STATE" | python3 -c "import sys,json; print(json.load(sys.stdin)['loop']['review_round'])")
+CR_IID=$(printf '%s' "$STATE" | python3 -c "import sys,json; cr=json.load(sys.stdin).get('cr'); print(cr['iid'] if cr else '')")
 ```
 
 ---

@@ -85,14 +85,17 @@ ALL_RESULTS="[]"
 while true; do
   RESPONSE=$(curl -s -H "PRIVATE-TOKEN: $<API_TOKEN_ENV_VAR>" \
     "{endpoint_url}?per_page=100&page=${PAGE}{&other_params}")
+  COUNT=$(printf '%s' "$RESPONSE" | jq 'arrays | length')
+  [ -n "$COUNT" ] || { echo "Page ${PAGE} is not a list: ${RESPONSE}" >&2; ALL_RESULTS=""; break; }
   # Exit when page is empty
-  COUNT=$(echo "$RESPONSE" | python3 -c "import sys,json; print(len(json.load(sys.stdin)))")
   [ "$COUNT" -eq 0 ] && break
   ALL_RESULTS=$(printf '%s\n%s' "$ALL_RESULTS" "$RESPONSE" | jq -s '.[0] + .[1]')
   [ "$COUNT" -lt 100 ] && break
   PAGE=$((PAGE + 1))
 done
 ```
+
+An empty `ALL_RESULTS` means that the read failed; `[]` means that there are no entries.
 
 > **When to paginate:** Always paginate `GET_CR_DISCUSSIONS`, `GET_CR_COMMENTS`, `GET_CR_DIFF`, `LIST_OPEN_CRS`, and `LIST_ISSUE_COMMENTS`. Any endpoint returning an array may be paginated.
 
