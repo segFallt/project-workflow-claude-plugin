@@ -50,7 +50,8 @@ Tell the user:
 > "I'll walk you through setting up the project-workflows plugin configuration. I'll ask questions in groups and generate your config files as we go. Most questions have a 'skip for now' option — you can always run `pw-init` again to fill in skipped sections.
 >
 > This will configure:
-> - **PROJECT.md** — the central project reference (required for all skills)
+> - **PROJECT.md** — the central project reference, a short manifest (required for all skills)
+> - `REPOSITORY-<NAME>.md`, `ARCHITECTURE.md`, `WORK-ITEM-CONVENTIONS.md`, `LOCAL-DEVELOPMENT.md` — the details that PROJECT.md links to, for what you fill in
 > - **.env / .env.example** — API token configuration
 > - **STANDARDS.md** — if you plan to use the `pw-code-review` skill
 > - **TEST-MATRIX.md** — if you plan to use the `pw-testing-static` or `pw-testing-spec` skills
@@ -104,19 +105,19 @@ Once you have at least one repo, follow up for each repo:
 > - **Commands** — lint, test, build, run commands
 > - **CI stages** — (e.g. `lint → test → build → deploy`)
 >
-> Skip any you don't know yet."
+> Skip any you don't know yet. If you already have a document about this repository, you can give its path instead."
 
 After each repo, ask: "Any more repositories to add? (yes/no)"
 
 If 2+ repos, ask: "What's the merge order when a change spans multiple repos? List repo names from most upstream (least dependencies) to most downstream."
 
-**Generate:** Update PROJECT.md by replacing the `## Repository Locations`, `## Repository Dependency Order`, and `## Tech Stacks Per Repo` sections in place, following the structures in `./references/section-templates.md`.
+**Generate:** Update PROJECT.md by replacing the `## Repository Locations`, `## Repository Dependency Order`, and `## Tech Stacks Per Repo` sections in place, following the structures and `§ Where Sections Go` in `./references/section-templates.md`.
 
 **Repository Dependency Order** applies only if 2+ repos. If single repo, write: "Single repository — no dependency ordering needed."
 
 For any field the user skipped, write `not specified`.
 
-Confirm: "Added {N} repositories to PROJECT.md."
+Confirm: "Added {N} repositories."
 
 ---
 
@@ -131,7 +132,8 @@ Ask as a single conversational grouped prompt:
 > 3. **Container registry URL** — (e.g. `registry.gitlab.com` or `ghcr.io`) or 'none'
 > 4. **If you have a deploy repo**: what command starts your infrastructure? (e.g. `docker compose up -d`)
 > 5. **Database migration command** — (e.g. `docker exec db migrate up`) or 'none'
-> 6. **Seed data command** — (e.g. `docker exec db seed`) or 'none'"
+> 6. **Seed data command** — (e.g. `docker exec db seed`) or 'none'
+> 7. **A document on local development** that you already have, if any: its path"
 
 **Generate:** Edit PROJECT.md in place:
 
@@ -139,9 +141,9 @@ Ask as a single conversational grouped prompt:
 
 **Container Registry section:** If a registry was provided, generate the `## Container Registry` section using the structure in `./references/section-templates.md`. If none, write: "## Container Registry\n\nNo container registry configured."
 
-**Local Development section:** If a deploy repo was provided, generate the `## Local Development` section using the structure in `./references/section-templates.md`. If no deploy repo, note that there is no Docker Compose stack configured.
+**Local Development section:** If the user gave a document's path, link to it as `./references/section-templates.md § Where Sections Go` says. Otherwise, if a deploy repo was provided, generate the `## Local Development` section using the structure in that file, and write it where `§ Where Sections Go` says. Otherwise, note in PROJECT.md that there is no Docker Compose stack configured.
 
-Confirm: "Infrastructure sections updated in PROJECT.md."
+Confirm: "Infrastructure sections updated."
 
 ---
 
@@ -160,17 +162,17 @@ Ask the user which additional PROJECT.md sections to fill in now (they can add t
 > - Cross-Cutting Concerns (auth flow, message queues, caching, shared data models)
 > - Design Documentation (paths to your architecture docs, diagrams, PRDs)
 
-For each selected section, ask a focused conversational prompt and generate the section content. Structure each section exactly as below:
+For each selected section, ask a focused conversational prompt and generate the section content. Structure each section exactly as below, and write it where `./references/section-templates.md § Where Sections Go` says:
 
 **Domain Concepts** — Ask:
 > "For Domain Concepts:
-> - List key domain terms and their definitions (term | definition | where it's used in the codebase)
+> - List key domain terms and their definitions (term | definition | where it's used in the codebase), or give the path of a document that has them
 > - For issue routing: what domain signals (keywords, feature areas) map to which repo?"
 
 Generate the `## Domain Concepts` section using the structure in `./references/section-templates.md`.
 
 **Work Item Conventions** — Ask:
-> "For Work Item Conventions (all host-agnostic; skip any that don't apply):
+> "For Work Item Conventions (all host-agnostic; skip any that don't apply, or give the path of a document that you already have):
 > - **Hierarchy & typing:** what are your work-item levels (e.g. epic → story → task), how is item type expressed (e.g. `type::` scoped labels), how are parent/child links formed, and what orthogonal label axes (priority, component, status) do you use?
 > - **Lifecycle & status:** what status values does a work item move through, how is the next item to work on selected, and what are the advance/close transitions?
 > - **Comment & body conventions:** what should a well-formed item body contain, and what are your comment conventions (prefixes, status-update format, links to commits/branches/change requests)?"
@@ -183,17 +185,17 @@ Generate the `## Work Item Conventions` section using the structure in `./refere
 Accept only keys listed in `shared/model-tiering.md` and only the tiers `haiku`, `sonnet`, `opus`, `inherit`; re-ask on anything else (e.g. a full model ID or a misspelled key). Generate the `## Agent Model Tiering` section with only the overridden keys, using the structure in `./references/section-templates.md`. If no key is overridden, leave the `<!-- not-configured -->` stub.
 
 **API Endpoints** — Ask:
-> "List your primary API endpoints: method, path, description, auth required (yes/no), which service handles it."
+> "List your primary API endpoints: method, path, description, auth required (yes/no), which service handles it. Or give the path of a document that you already have."
 
 Generate the `## API Endpoints` section using the structure in `./references/section-templates.md`.
 
 **Database Schema** — Ask:
-> "List your database tables: table name, purpose, key columns. Add a note if you have multiple databases."
+> "List your database tables: table name, purpose, key columns. Add a note if you have multiple databases. Or give the path of a document that you already have."
 
 Generate the `## Database Schema` section using the structure in `./references/section-templates.md`.
 
 **Cross-Cutting Concerns** — Ask:
-> "Describe your cross-cutting architectural patterns:
+> "Describe your cross-cutting architectural patterns, or give the path of a document that does:
 > - Auth flow (how users authenticate, token storage, token refresh, auth failure handling)
 > - Message queue / event streaming (if applicable: consumer strategy, retry policy, queue names)
 > - Caching strategy (if applicable: what is cached, invalidation)
@@ -221,7 +223,7 @@ Ask the user (multi-select):
 > "Which `project-workflows` skills do you plan to use? This determines which additional config files I'll generate."
 >
 > Options:
-> - `pw-development` — implement features and fix bugs (uses PROJECT.md only — already done)
+> - `pw-development` — implement features and fix bugs (uses PROJECT.md and its linked files — already done)
 > - `pw-code-review` — automated code review (needs STANDARDS.md)
 > - `pw-testing-static` — integration testing with static test matrix (needs TEST-MATRIX.md)
 > - `pw-testing-spec` — integration testing from specs: PRDs, issues, `.feature` files (needs TEST-MATRIX.md + SPEC-MANIFEST.md)
@@ -326,6 +328,7 @@ Print a tailored completion summary:
 
 ### Configured
 - PROJECT.md — {list which sections were fully populated}
+- {list each file written for a section, and each of the user's documents that PROJECT.md links to}
 - .env.example — generated
 {list other config files generated}
 
@@ -333,7 +336,7 @@ Print a tailored completion summary:
 {For each <!-- REPLACE THIS --> marker left in TEST-MATRIX.md, list the section}
 {For each <!-- not-configured --> section in PROJECT.md, list it}
 {If Step 1 found leftover files: their names, that they are not read, that they can be moved to `<CONFIG_DIR>/` now, replacing the generated files of the same name, and, for a tracked `.env`, what Step 1 said about it again. If Step 8 found the credential file tracked or unprotected, say to leave `.env` where it is until that is fixed}
-{If `<CONFIG_DIR>` is `.project-workflows`: "Everyone on the project needs plugin version 2.1.0 or later, which knows this folder"}
+{If `<CONFIG_DIR>` is `.project-workflows` or `PROJECT.md` links to files: "Everyone on the project needs plugin version 2.1.0 or later"}
 {If Step 8 found the credential file tracked, or git could not protect it, whether or not the file exists: the reason, then "Set API_TOKEN_ENV_VAR in your environment. Do not put a token in the credential file until this is fixed"}
 {Otherwise, if there is no `.env`: "Set API_TOKEN_ENV_VAR in your environment, or copy .env.example to .env and fill it in"}
 

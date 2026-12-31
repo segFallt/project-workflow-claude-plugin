@@ -1,6 +1,6 @@
 ## Instruction File
 
-Puts the `## Project Workflows Configuration` block where every agent tool reads it. The files named here are in the project root. Change nothing but the block and the import line, delete no file, and never create `AGENTS.md`.
+Puts the `## Project Workflows Configuration` block where every agent tool reads it. The files named here are in the project root. Change nothing but the block, the import line and the table in `PROJECT.md` (below), delete no file, and never create `AGENTS.md`.
 
 The block runs from its heading to the next `#` or `##` heading, or to the end of the file. An `@` import line is never part of it.
 
@@ -20,7 +20,7 @@ The target is the first match:
 
 Then look for the block in `AGENTS.md`, `CLAUDE.md` and `.claude/CLAUDE.md`:
 
-- **In none:** append the contents of `./references/claude-md-block.md` to the target, after a blank line, verbatim except that `<CONFIG_DIR>` becomes the folder (Step 1).
+- **In none:** append the contents of `./references/claude-md-block.md` to the target, after a blank line, verbatim except that `<CONFIG_DIR>` becomes the folder (Step 1). The table goes with it (**The table**, below).
 - **Only in the target:** write nothing, apart from the folder line below.
 - **Only in another file:** show the lines that would move, then ask:
   > "The plugin's instructions are in `{file}`. OpenCode reads `AGENTS.md`, so it doesn't see them there. Move them to `AGENTS.md`?"
@@ -28,6 +28,8 @@ Then look for the block in `AGENTS.md`, `CLAUDE.md` and `.claude/CLAUDE.md`:
   If yes, append those lines to `AGENTS.md` unchanged, after a blank line, then remove them from `{file}`. If no, leave them and add none to `AGENTS.md`. If both `CLAUDE.md` and `.claude/CLAUDE.md` have the block, move only the one in `CLAUDE.md`; then treat the other as in the next bullet.
 - **In the target and in another file:** show the other copy, then ask:
   > "The plugin's instructions are in both `{target}` and `{file}`. Remove the copy in `{file}`?"
+
+**The table.** The guide relies on the table at the top of `PROJECT.md`. When `PROJECT.md` has none, the guide and the table are one change: the table of `../templates/PROJECT.md`, above `## Overview`, with a row for each of its files that exists, for each file that a section links to (`./section-templates.md § Where Sections Go`) and for a `PRD-MANIFEST.md` that `pw-testing-spec` still reads because `SPEC-MANIFEST.md` is absent or not configured ("Read when" as for `SPEC-MANIFEST.md`). Show both and ask before writing; if the user declines, change neither.
 
 **The folder line.** A block that was already there can name another folder. In each file that has the block, when its "Config directory" line does not name `<CONFIG_DIR>`, show the line and the new one, then ask:
 > "The guide in `{file}` names `{old folder}`, but this project's configuration is in `<CONFIG_DIR>/`. Change the line? If the file is committed, your teammates get the change too."

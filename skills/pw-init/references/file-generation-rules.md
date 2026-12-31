@@ -4,7 +4,7 @@ These rules apply to all generated files:
 
 ### Required Section Headings
 
-The following headings in `PROJECT.md` are read by other skills and **must appear exactly as written** (including capitalization and spacing):
+The following headings in `PROJECT.md` are read by other skills and **must appear exactly as written** (including capitalization and spacing), also when the section is only a link:
 
 - `## Overview`
 - `## Source Control`
@@ -30,7 +30,7 @@ The following headings in `PROJECT.md` are read by other skills and **must appea
 
 ### Version Stamp Format
 
-Always place `<!-- pw-version: 1.7.0 -->` as the **first line** of every generated config file. This enables update mode detection and template version tracking.
+Always place `<!-- pw-version: 1.7.0 -->` as the **first line** of every generated config file, except the files that sections go to (`./section-templates.md § Where Sections Go`), which follow the stamp of `PROJECT.md`. This enables update mode detection and template version tracking.
 
 ### Not-Configured Marker
 
