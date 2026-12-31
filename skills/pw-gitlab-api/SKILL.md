@@ -174,12 +174,19 @@ curl -s -X POST \
 Approve a merge request.
 
 ```bash
-curl -s -X POST \
+curl -s -w '\n%{http_code}' -X POST \
   -H "PRIVATE-TOKEN: $<API_TOKEN_ENV_VAR>" \
   "<API_BASE_URL>/api/v4/projects/<GROUP>%2F{repo_name}/merge_requests/{mr_iid}/approve"
 ```
 
-**Key response fields:** `approved`, `approved_by`.
+**Key response fields:** `approved`, `approved_by`. The last line is the HTTP status (`000`: no answer).
+
+A refusal is normally `401` with the message `401 Unauthorized` and no reason, or `403` when the account may not approve at all. An approval that this account has already given is answered with `401` too. So before you report a refusal or a missing approval (the answer to an approval that worked can get lost), read `user_has_approved`; if it is `true`, the MR is approved:
+
+```bash
+curl -s -H "PRIVATE-TOKEN: $<API_TOKEN_ENV_VAR>" \
+  "<API_BASE_URL>/api/v4/projects/<GROUP>%2F{repo_name}/merge_requests/{mr_iid}/approvals"
+```
 
 ---
 

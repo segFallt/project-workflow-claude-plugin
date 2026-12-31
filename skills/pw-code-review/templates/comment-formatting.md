@@ -8,7 +8,7 @@ Use this template for the summary comment on every reviewed CR. For Phase 1 (ini
 <!-- claude-review -->
 ## Code Review{If review_round > 1: " (Round {review_round})"}
 
-**Verdict:** ✅ Approved / ❌ Changes Requested
+**Verdict:** ✅ Approve / ❌ Request changes
 
 ### Summary
 {sub-agent summary}

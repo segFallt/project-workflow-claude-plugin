@@ -56,7 +56,7 @@ Read the **Source Control** section of `<CONFIG_DIR>/PROJECT.md` for:
 
 **Token selection:**
 - Use `REVIEW_TOKEN_ENV_VAR` as the token for all API calls made during review.
-- If it is in neither the environment nor the file, use `API_TOKEN_ENV_VAR`, loaded the same way, and tell the user at the start of the run that `REVIEW_TOKEN_ENV_VAR` is missing: with the general token, replies by that account will not wake the Phase 2 loop, only pushes and state changes.
+- If it is in neither the environment nor the file, use `API_TOKEN_ENV_VAR`, loaded the same way, and tell the user at the start of the run that `REVIEW_TOKEN_ENV_VAR` is missing: with the general token, replies by that account will not wake the Phase 2 loop, only pushes and state changes. Tell them too that on a shared account the host may refuse the approval, and that an approval by the author's account does not replace a second person's.
 - Load the selected token as the host API's `## Authentication` section describes. If neither token is found, stop and name both variables and the file.
 - Never use the project owner's personal credentials.
 
@@ -91,7 +91,7 @@ All API calls in this skill use the following **standardized operation names**. 
 This skill operates in two phases:
 
 - **Phase 1: Initial Review Sweep** — one pass through all open CRs. To discover new CRs periodically, repeat this skill on a timer (`../../shared/tool-mapping.md`). The timer handles finding *new* CRs; Phase 2 handles tracking CRs that already received feedback.
-- **Phase 2: Feedback Monitoring Loop** — after the sweep, waits on the poll script for activity on any CR that received `request_changes` until it is merged, closed, or approved.
+- **Phase 2: Feedback Monitoring Loop** — after the sweep, waits on the poll script for activity on any CR that received `request_changes` until it is merged or closed, or a review ends with `approve`.
 
 **Activity-detection rule (referenced by both phases):** Relative to a **baseline timestamp**, a CR has new activity if EITHER (a) the CR's `updated_at` is newer than the baseline (code was pushed or metadata changed), OR (b) a comment — not authored by the review bot (this skill's own `<!-- claude-review -->` output) — has `created_at` after the baseline; in **Phase 2**, a non-bot discussion reply counts as well. The baseline differs by phase: **Phase 1** uses the `created_at` of the most recent comment containing the `<!-- claude-review -->` marker (found via `GET_CR_COMMENTS`, paginated through all pages) — it evaluates comments only, not discussions; **Phase 2** uses the tracked CR's `last_review_at`. If there is new activity → re-review; otherwise → skip (already reviewed).
 
@@ -99,6 +99,13 @@ This skill operates in two phases:
 ```bash
 rm -f "<PRIMARY_REPO_LOCAL_PATH>/.state-tracking/code-review/tracking.json"
 ```
+
+**Approval rule (referenced by both phases):** On the verdict `approve`, call `APPROVE_CR`, also when this skill's account is the CR's author: the host decides. Judge the answer by the HTTP status on its last line:
+- **Accepted** (2xx): the CR is approved. It also counts as approved when the account turns out to have approved already (where a host refuses a second approval, its `APPROVE_CR` section says how to check).
+- **Refused** (400–499, except 408, 429 and a 403 whose message names a rate limit): tell the user that the verdict is "approve", that the host refused the approval, the reason in the host's words if it gives one, and that another account has to approve if the project requires it. Do not try again. The summary was just posted with the same token, so the token works.
+- **Failed** (anything else: a server error, a timeout, too many requests, no answer): try once more and judge that answer by this rule. If it fails too, tell the user that the review passed, that the approval is missing and why. Do not call the CR approved.
+
+Never try the approval with another token. Whatever the outcome, the review is finished: the posted summary is its result.
 
 ### Phase 1: Initial Review Sweep
 
@@ -124,7 +131,7 @@ rm -f "<PRIMARY_REPO_LOCAL_PATH>/.state-tracking/code-review/tracking.json"
    a. Post the summary comment via `POST_CR_COMMENT` using the Summary Comment template (see `./templates/comment-formatting.md`)
    b. Post inline comments per the **Inline Comments** section in `./templates/comment-formatting.md` (canonical rule for which findings go inline, praise handling, and post-failure fallback)
 8. **Approve or revoke** based on verdict:
-   - If verdict is `approve` → call `APPROVE_CR`
+   - If verdict is `approve` → follow the **Approval rule** above; then, whatever its outcome, remove the CR from the tracking list if it is there (an earlier session can have added it) and **persist the tracking list** (per the Tracking-list persistence rule above)
    - If verdict is `request_changes` → call `UNAPPROVE_CR` to revoke any pre-existing approval; **add the CR to the monitoring list** for Phase 2 (record `project_id`, `cr_id`, `web_url`, `last_review_at` = timestamp of the review comment just posted, `review_round` = 1); write the updated tracking list to `<PRIMARY_REPO_LOCAL_PATH>/.state-tracking/code-review/tracking.json` using the atomic write pattern from `../../shared/state-tracking.md`
 9. **Proceed to Phase 2** when all CRs have been processed
 
@@ -133,7 +140,7 @@ rm -f "<PRIMARY_REPO_LOCAL_PATH>/.state-tracking/code-review/tracking.json"
 > **⚠️ LOOP DIRECTIVE — DO NOT EXIT THIS LOOP EARLY.**
 > This is a long-running polling loop. You MUST keep polling until the tracking list is empty.
 > The ONLY permitted exit conditions are:
-> 1. The tracking list is empty (all monitored CRs are approved, merged, or closed)
+> 1. The tracking list is empty (each monitored CR is merged or closed, or its review ended with `approve`)
 >
 > "No new activity on any CR" is NOT an exit condition — it means authors haven't responded yet. Continue polling.
 > "One poll cycle completed" is NOT an exit condition. Keep polling.
@@ -171,15 +178,15 @@ After the sweep, monitor all CRs in the tracking list until each is resolved. Th
       - For each discussion ID in `threads_to_resolve` from the sub-agent output, call `RESOLVE_CR_THREAD` to mark it as resolved (the prior issue has been fixed by the author). Skip the resolve where the host lacks the endpoint (Gitea below 1.26 — see the capability-gating note below); never error
       - For each `{discussion_id, reply_text}` in `threads_to_reply`, call `REPLY_TO_CR_THREAD` on the mapped thread instead of posting a duplicate inline comment. Fallbacks (never error): if the finding no longer maps to a prior thread because the line has moved, post a new inline comment via `POST_CR_INLINE_COMMENT`; if the host lacks a threaded-reply endpoint (GitLab/GitHub always have one; Gitea only on 1.27+ — see the pw-gitea-api SKILL.md `§ REPLY_TO_CR_THREAD`), post a new inline comment instead
    h. **Approve or revoke** based on new verdict:
-      - If verdict is `approve` → call `APPROVE_CR`; remove from tracking list and **persist the tracking list** (per the Tracking-list persistence rule above)
+      - If verdict is `approve` → follow the **Approval rule** above; then, whatever its outcome, remove the CR from the tracking list and **persist the tracking list** (per the Tracking-list persistence rule above)
       - If verdict is `request_changes` → call `UNAPPROVE_CR`; update `last_review_at` = now; continue tracking
    i. Return to step 1
 
-5. **Exit loop** when the tracking list is empty (all monitored CRs are approved, merged, or closed)
+5. **Exit loop** when the tracking list is empty (each monitored CR is merged or closed, or its review ended with `approve`)
 
 ### Error Handling
 
-- If any single CR fails (API error, sub-agent error), **log the error and skip to the next CR**
+- If any single CR fails (API error, sub-agent error), **log the error and skip to the next CR**. A refused or failed approval follows the **Approval rule** instead
 - Never let one failed CR crash the entire cycle or monitoring loop
 - If the CR list call fails, abort the cycle and report the error
 
