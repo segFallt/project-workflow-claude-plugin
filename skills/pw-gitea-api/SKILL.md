@@ -185,7 +185,7 @@ curl -s -X POST \
 Approve a pull request by submitting a review with `APPROVED` event.
 
 ```bash
-curl -s -X POST \
+curl -s -w '\n%{http_code}' -X POST \
   -H "Authorization: token $<API_TOKEN_ENV_VAR>" \
   -H "Accept: application/json" \
   -H "Content-Type: application/json" \
@@ -195,7 +195,9 @@ curl -s -X POST \
   "<INSTANCE_URL>/api/v1/repos/<OWNER>/{repo_name}/pulls/{index}/reviews"
 ```
 
-**Key response fields:** `id` (review ID), `state` (`APPROVED`), `user`, `html_url`.
+**Key response fields:** `id` (review ID), `state` (`APPROVED`), `user`, `html_url`. The last line is the HTTP status (`000`: no answer).
+
+A refusal is normally `422`, for example when the account is the PR's author; the reason is in `message`.
 
 ---
 

@@ -39,6 +39,7 @@ For OpenCode installation, updating and usage, see [OpenCode V2](#opencode-v2).
 - [Claude Code CLI](https://claude.ai/code) installed (`npm install -g @anthropic-ai/claude-code`)
 - `curl` and `git` — used by the skills for host API calls and repository operations
 - A repository host access token in `API_TOKEN_ENV_VAR` (`pw-code-review` looks for `REVIEW_TOKEN_ENV_VAR` first). A token set in the environment wins; otherwise it is read from `.env` in the configuration folder, which is optional. Without a token, skills stop before changing anything
+- On a shared account, where the `pw-code-review` token belongs to the author of a change request, the host may refuse the approval. The review still counts: the skill says that it passed and that another account has to approve if your project requires it. Where the host accepts the author's approval, it does not replace a second person's
 - `python3` (standard library only) — runs the bundled `scripts/poll-until-change.py`, which waits on CI and review activity for `pw-development`, `pw-code-review` and the testing skills. While a skill waits for CI or review, it reads a message you send when the current wait command ends, up to 9 minutes later. In Claude Code, press `Esc` after sending the message to have it read at once; this interrupts the current wait
 - For unattended CI/review loops, allow the poll script permanently in your Claude Code settings. The skills pre-approve it only for the turn that invokes them:
   ```json

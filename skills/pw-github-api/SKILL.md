@@ -185,7 +185,7 @@ curl -s -X POST \
 Approve a pull request by submitting a review with `APPROVE` event.
 
 ```bash
-curl -s -X POST \
+curl -s -w '\n%{http_code}' -X POST \
   -H "Authorization: Bearer $<API_TOKEN_ENV_VAR>" \
   -H "Accept: application/vnd.github+json" \
   -H "X-GitHub-Api-Version: 2022-11-28" \
@@ -196,7 +196,9 @@ curl -s -X POST \
   "https://api.github.com/repos/<OWNER>/{repo_name}/pulls/{pull_number}/reviews"
 ```
 
-**Key response fields:** `id` (review ID), `state` (`APPROVED`), `user`, `html_url`.
+**Key response fields:** `id` (review ID), `state` (`APPROVED`), `user`, `html_url`. The last line is the HTTP status (`000`: no answer).
+
+A refusal is normally `422`, for example when the account is the PR's author; the reason is in `message` and `errors`. A `403` whose `message` names a rate limit is a failure, not a refusal.
 
 ---
 
