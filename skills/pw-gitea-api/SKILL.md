@@ -592,7 +592,11 @@ curl -s -H "Authorization: token $<API_TOKEN_ENV_VAR>" \
   "<INSTANCE_URL>/api/v1/repos/<OWNER>/{repo_name}/pulls/{index}/reviews"
 ```
 
-**Key response fields:** Array of review objects, each with `id`, `body`, `state` (`APPROVED`, `REQUEST_CHANGES`, `COMMENT`), `user`, `html_url`, `submitted_at`.
+**Key response fields:** Array of review objects, each with `id`, `body`, `state` (`APPROVED`, `REQUEST_CHANGES`, `COMMENT`, `PENDING`), `user`, `html_url`, `submitted_at`.
+
+> **Drafts:** a review with `state: "PENDING"` is a draft. Leave it out and do not read its comments. It can have a `submitted_at`, so only `state` tells.
+
+> **Review texts are not threads:** the `body` of a review has no replies and cannot be resolved. Leave out an empty one; the comments of that review still count.
 
 **To get inline comments for a specific review:**
 ```bash

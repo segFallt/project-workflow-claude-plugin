@@ -1,6 +1,6 @@
 ### Review Feedback Report
 
-Present this to the user when new review feedback is detected, before delegating fixes:
+Present this to the user when new review feedback is detected, before delegating fixes. A general comment or review text (GitHub, Gitea) shows "general" as its file and "–" as its line:
 
 ```markdown
 ## Review Feedback — {repo_name} CR {cr_reference} (Round {review_round} of {max_review_rounds})

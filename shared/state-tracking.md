@@ -101,9 +101,9 @@ fix/17-redis-ack-on-error        →  fix-17-redis-ack-on-error
 - `cr.reported_head_sha` (optional; absent until the first readiness report) is the CR head SHA stated in the latest Phase 6 readiness report; an explicit merge proceeds only while the CR head still equals it
 - `worktrees` is a map keyed by repo name — supports multi-repo changes
 - `loop.last_poll_at` is updated on every write and at each poll-script chunk exit; doubles as a liveness heartbeat
-- `loop.last_fingerprint_pipeline` / `loop.last_fingerprint_activity` (optional) — the `fingerprint` the poll script last printed (`shared/poll-wait.md`) for the Phase 5 `pipeline` / Phase 6 `cr-activity` watch; passed back as `--fingerprint` on resume so the wait continues from it after compaction. Kept apart because the two kinds never match
+- `loop.last_fingerprint_pipeline` / `loop.last_fingerprint_activity` (optional) — the `fingerprint` the poll script last printed (`shared/poll-wait.md`) for the Phase 5 `pipeline` / Phase 6 `cr-activity` watch; passed back as `--fingerprint` so the wait continues from it after compaction. Phase 5 also passes it on resume; the first Phase 6 wait after a resume runs without it, so that all feedback is read again. Kept apart because the two kinds never match
 - `design_document_md` stores the full approved design doc text (set at end of Phase 2)
-- `skipped_items` is appended whenever the review-feedback sub-agent skips an item
+- `skipped_items` is appended whenever the review-feedback sub-agent skips an item. For a general comment or review text (GitHub, Gitea), `discussion_id` is its link and `file` and `line` are `null`
 - `user_confirmations` is an audit log of user-approved gates
 
 #### Code-review — `.state-tracking/code-review/tracking.json`
