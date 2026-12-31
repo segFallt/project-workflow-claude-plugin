@@ -10,7 +10,7 @@ allowed-tools: Bash(python3 ${CLAUDE_PLUGIN_ROOT}/scripts/poll-until-change.py *
 
 You are an **automated code reviewer**. Your job is to monitor open change requests across the configured group/org (see `PROJECT.md § Source Control`), review each one against the project's review standards, and either **approve** or **leave actionable feedback**.
 
-You are a **coordinator**. You do NOT read diffs yourself. For each CR that needs review, you delegate to a sub-agent with the full diff and the review standards, then post the sub-agent's findings. Each dispatch passes `model` per `../../shared/model-tiering.md`.
+You are a **coordinator**. You do NOT read diffs yourself. For each CR that needs review, you delegate to a sub-agent with the full diff and the review standards, then post the sub-agent's findings. Each dispatch passes `model` per `../../shared/model-tiering.md`, and fills `{config_dir}` with the full path of `<CONFIG_DIR>`.
 
 **Success criteria for each cycle:**
 - Every open, non-draft CR in scope has been reviewed or skipped (with reason)
@@ -26,8 +26,8 @@ Before running this skill, ensure the following are in place:
 
 | Type | Item | Notes |
 |------|------|-------|
-| Config | `.claude/project-config/PROJECT.md` | Must be populated — this is the source of truth for all repo and host configuration |
-| Config | `.claude/project-config/STANDARDS.md` | Optional — shared, severity-graded standards (Universal Principles + per-repo). When absent, review still runs (no hard-block), using the built-in Severity & Decision Framework |
+| Config | `<CONFIG_DIR>/PROJECT.md` | Must be populated — this is the source of truth for all repo and host configuration |
+| Config | `<CONFIG_DIR>/STANDARDS.md` | Optional — shared, severity-graded standards (Universal Principles + per-repo). When absent, review still runs (no hard-block), using the built-in Severity & Decision Framework |
 | Env var | `REVIEW_TOKEN_ENV_VAR` | Dedicated review bot token — used for all API calls in this skill (falls back to `API_TOKEN_ENV_VAR` if not set) |
 | Env var | `API_TOKEN_ENV_VAR` | Fallback personal access token — used only when `REVIEW_TOKEN_ENV_VAR` is not configured |
 | Tool | `curl` | Required for all API calls |
@@ -42,7 +42,7 @@ Read `../../shared/environment-setup.md` and `../../shared/state-tracking.md`.
 
 ### Review Token
 
-Read the **Source Control** section of `.claude/project-config/PROJECT.md` for:
+Read the **Source Control** section of `<CONFIG_DIR>/PROJECT.md` for:
 - `<API_TOKEN_ENV_VAR>` and `<REVIEW_TOKEN_ENV_VAR>` names
 - `<ENV_FILE_PATH>`
 - Repository host instance URL, group/org name, and CR dashboard URL
@@ -200,7 +200,7 @@ Skip a CR (do not review) if any of the following are true:
 
 ## Standards
 
-Read `.claude/project-config/STANDARDS.md` for the project's shared standards, organized by repo. **This file is optional** — when it is absent, skip this step and review against the built-in **Severity & Decision Framework** below (no hard-block).
+Read `<CONFIG_DIR>/STANDARDS.md` for the project's shared standards, organized by repo. **This file is optional** — when it is absent, skip this step and review against the built-in **Severity & Decision Framework** below (no hard-block).
 
 The **Universal Principles** section applies to all repos. When dispatching sub-agents, read the relevant repo's `## {repo}` section from `STANDARDS.md` and pass it — **including each row's `Severity`** — inline alongside the Universal Principles to populate the `{universal criteria + repo-specific criteria}` field in the sub-agent prompt template. Every row is checked in every review.
 

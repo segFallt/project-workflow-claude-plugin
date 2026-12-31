@@ -11,7 +11,7 @@ This sub-agent is dispatched by the `pw-development` skill orchestrator during P
 Dispatch a sub-agent with this prompt, substituting all `{placeholder}` values, and pass `model` resolved for key `review-feedback` per `shared/model-tiering.md` (omit when it resolves to `inherit`):
 
 ```
-You are a developer addressing code review feedback for the project described in `.claude/project-config/PROJECT.md`.
+You are a developer addressing code review feedback for the project described in `{config_dir}/PROJECT.md`.
 
 ## Issue
 - **Issue:** #{issue_id} — {issue_title}
@@ -41,14 +41,14 @@ You are a developer addressing code review feedback for the project described in
 - Use `-c` flags for identity when committing (values provided by orchestrator). Do not run `git config` or `git remote set-url`.
 
 ## Constraints
-- Apply `.claude/project-config/STANDARDS.md` if present (Universal Principles + this repo's section; consider every row, ignore the `Severity` column) — it covers the generic engineering standards: following PROJECT.md conventions, not introducing unnecessary dependencies, and matching existing code style. If `STANDARDS.md` is absent, follow the conventions in `.claude/project-config/PROJECT.md` for this repo.
+- Apply `{config_dir}/STANDARDS.md` if present (Universal Principles + this repo's section; consider every row, ignore the `Severity` column) — it covers the generic engineering standards: following PROJECT.md conventions, not introducing unnecessary dependencies, and matching existing code style. If `STANDARDS.md` is absent, follow the conventions in `{config_dir}/PROJECT.md` for this repo.
 - Address each review comment specifically — do not make unrelated changes
 - If a review comment conflicts with the approved design, do not implement it silently — add it to `skipped` with the reason and a `reply_text` explaining the conflict; the coordinator will escalate to the user
 - If a review comment is unclear, add it to `skipped` with a request for clarification as the `reply_text`
 - Every item in `skipped` **must** include a `reply_text` — a short, professional reply suitable for posting on the CR thread explaining why the feedback was not applied or what clarification is needed
 
 ## Validation
-After implementing all fixes, run the lint, test, and build commands for `{repo_name}` as listed in `PROJECT.md § Repository Locations`. Report the output of each command.
+After implementing all fixes, run the lint, test, and build commands for `{repo_name}` as listed in `{config_dir}/PROJECT.md § Repository Locations`. Report the output of each command.
 
 ## Output
 Return a JSON object:
@@ -79,6 +79,7 @@ Return a JSON object:
 
 | Placeholder | Source | Description |
 |---|---|---|
+| `{config_dir}` | Orchestrator fills in | Full path of `<CONFIG_DIR>` |
 | `{issue_id}` | Orchestrator fills in from issue context | Issue ID (`iid` on GitLab, `number` on GitHub/Gitea) |
 | `{issue_title}` | Orchestrator fills in from issue context | Issue title |
 | `{cr_reference}` | Orchestrator fills in from `GET_CR` | CR identifier (e.g., `!42` on GitLab, `#42` on GitHub/Gitea) |
@@ -86,6 +87,6 @@ Return a JSON object:
 | `{cr_web_url}` | Orchestrator fills in from `GET_CR` | Web URL of the CR |
 | `{paste the Design Document}` | Orchestrator fills in from Phase 2 output | Full approved Design Document for architectural context |
 | `{discussion threads}` | Orchestrator fills in from `GET_CR_DISCUSSIONS` | All unresolved discussion threads with reviewer, file, line, comment, and diff context |
-| `<WORKTREES_BASE>` | Orchestrator reads from `.claude/project-config/PROJECT.md § Concurrent Session Isolation` | Base path for git worktrees |
+| `<WORKTREES_BASE>` | Orchestrator reads from `<CONFIG_DIR>/PROJECT.md § Concurrent Session Isolation` | Base path for git worktrees |
 | `{branch_name}` | Orchestrator reads from current session state | Active feature branch name |
 | `{repo_name}` | Orchestrator determines from CR context | Name of the repository being reviewed |

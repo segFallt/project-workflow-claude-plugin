@@ -2,6 +2,8 @@
 
 *This section is entered when Step 1 detects existing config files with `<!-- pw-version:` stamps, or when the user chose "Keep them" for legacy config files. Do NOT enter Update Mode during a Fresh Init — Fresh Init uses Steps 2–10 above.*
 
+Read and write every config file in `<CONFIG_DIR>`, the folder that Step 1 found.
+
 ### U1: Status Dashboard
 
 Read the 4 config files (`PROJECT.md`, `STANDARDS.md`, `TEST-MATRIX.md`, `SPEC-MANIFEST.md`), if they exist. For the credential file (defined under **Credential File Check**), never open it: report whether it exists and whether `grep -Eq '^(export )?API_TOKEN_ENV_VAR=.' <file>`, which prints nothing, finds a token. For each config file, report:
@@ -28,7 +30,7 @@ Do **U3** before the action menu if any version stamp is older than the current 
 
 ### Credential File Check
 
-After U1, and before U3 and the action menu, apply the tests of the **Credential File Rule** (`./file-generation-rules.md`) to the credential file: the one that `PROJECT.md § Source Control` names, or `.env` in `.claude/project-config/` when it names none. A relative path starts at the project root.
+After U1, and before U3 and the action menu, apply the tests of the **Credential File Rule** (`./file-generation-rules.md`) to the credential file: the one that `PROJECT.md § Source Control` names, or `.env` in `<CONFIG_DIR>/` when it names none. A relative path starts at the project root.
 
 When the file is tracked, explain it as the rule's **Tracked file** paragraph says, even when a rule covers it. When no rule covers the file, say so. If it is inside the project folder, show the line that would go into `.gitignore` and ask whether to add it. If yes, add it as the rule says. If no, change nothing. This question is separate from U3's: each has its own answer.
 
@@ -102,10 +104,10 @@ If yes: for each file stamped `1.5.0` or older, read the existing content, extra
 **1.7.0 step: prefixed skill names.** Edit in place: never regenerate a file for this step, and change nothing but these names, the version stamps, the plugin's block and the lines about removed skills, as set out below.
 
 Look in:
-- `.claude/project-config/`: `PROJECT.md`, `STANDARDS.md`, `TEST-MATRIX.md`, `SPEC-MANIFEST.md`, `PRD-MANIFEST.md` and `.env.example`. Never open or edit `.env`
+- `<CONFIG_DIR>/`: `PROJECT.md`, `STANDARDS.md`, `TEST-MATRIX.md`, `SPEC-MANIFEST.md`, `PRD-MANIFEST.md` and `.env.example`. Never open or edit `.env`
 - the `## Project Workflows Configuration` block in `CLAUDE.md`, `.claude/CLAUDE.md` and `AGENTS.md`: check all three. The block ends at the next `#` or `##` heading, or at the end of the file. Leave the rest of the file alone
 
-**The block.** A block that has `project-workflows:<old name>` is not renamed line by line: replace it with the contents of `./references/claude-md-block.md`, keeping the lines the user added to it. An `@` import line is not part of the block, so it stays where it is, and file names that are the same file count once (`./references/instruction-file.md`).
+**The block.** A block that has `project-workflows:<old name>` is not renamed line by line: replace it with the contents of `./references/claude-md-block.md`, with the folder in place of `<CONFIG_DIR>`, keeping the lines the user added to it. An `@` import line is not part of the block, so it stays where it is, and file names that are the same file count once (`./references/instruction-file.md`).
 
 - The plugin's own lines are the headings, the "Config directory", "Note" and "State directory" lines, the bullets for its config files (including `REVIEW-CRITERIA.md` and `PRD-MANIFEST.md`), and the skills table's header and its rows for the plugin's skills.
 - Every other line is the user's. Keep a user's table row in the table and a user's bullet in the list, and put their other lines after the new text.
@@ -155,7 +157,7 @@ After the preview, also list each `project-workflows:<old name>` outside the blo
 
 **Legacy `REVIEW-CRITERIA.md` → `STANDARDS.md` (1.4.0 rename):** if a `REVIEW-CRITERIA.md` is present, migrate it as part of the confirmed migration above — without this, `pw-code-review` (which now reads `STANDARDS.md`) would find no standards file and fall back to its built-in framework, silently dropping the project's existing criteria:
 
-- Write `.claude/project-config/STANDARDS.md` by reading the template at `skills/pw-init/templates/STANDARDS.md` (single source), keeping its `<!-- pw-version: 1.7.0 -->` first line.
+- Write `<CONFIG_DIR>/STANDARDS.md` by reading the template at `skills/pw-init/templates/STANDARDS.md` (single source), keeping its `<!-- pw-version: 1.7.0 -->` first line.
 - Carry the user's content across: map the old `## Universal` rows into `## Universal Principles` on the `Category | What to check | Severity` schema, and copy each `## {repo_name}` section, adding a `Severity` column. Assign each migrated row a `Severity` floor — default the standard categories to the seed floors (Security `critical`; Generated files / Error handling / Tests / Dependencies / SOLID `warning`; Naming / Debug artifacts `suggestion`) and ask the user to pick a floor for any custom rows (default `warning`).
 - Fix the legacy `SOLID` "principals" typo and drop any inline `**critical**` / prose-encoded severity markers — those move into the `Severity` column.
 - Delete the old `REVIEW-CRITERIA.md` once `STANDARDS.md` is written.

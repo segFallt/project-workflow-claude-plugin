@@ -101,7 +101,7 @@ A workflow run, with the steps that differ:
 
 1. The tool loads `SKILL.md`. Claude Code fills in `${CLAUDE_PLUGIN_ROOT}`. OpenCode leaves it and adds the skill's base directory, from which the skill works out the root.
 2. The skill reads `shared/tool-mapping.md` and follows the column for its tool.
-3. It reads the project configuration in `.claude/project-config/`. Both tools use the same files.
+3. It finds the configuration folder with [`shared/config-location.md`](../../shared/config-location.md) and reads the project configuration there. Both tools use the same files. Sub-agents get the folder's full path from the skill that dispatches them.
 4. It dispatches sub-agents and continues when their results arrive.
 5. It asks the user where the workflow needs a decision. With nobody to answer, the run ends.
 6. It calls the repository host with `curl`, and waits with the poll script.
@@ -118,7 +118,7 @@ The plugin uses these parts of a tool. A new tool has to offer each one, or the 
 
 ## Data model
 
-The config version (`pw-version`) is `1.7.0`, raised for the new skill names, not for a structure change. Both tools share `.claude/project-config/` and `.state-tracking/`. OpenCode's agent settings live in OpenCode's own config, not in the plugin's.
+The config version (`pw-version`) is `1.7.0`, raised for the new skill names, not for a structure change. A project has one configuration folder: `.project-workflows/` when it holds a `PROJECT.md`, otherwise `.claude/project-config/`, where `pw-init` sets up new projects. Both tools share it and `.state-tracking/`. OpenCode's agent settings live in OpenCode's own config, not in the plugin's.
 
 ## Error handling & failure modes
 
@@ -130,6 +130,8 @@ The config version (`pw-version`) is `1.7.0`, raised for the new skill names, no
 | An unknown agent on OpenCode | Dispatch `general` |
 | Nobody can answer a question | The run ends with `Approval missing:`. This depends on the model following the rule |
 | No access token | The skill stops before any change |
+| No configuration in either folder | The skill stops, names the folder it looked in and says to run `pw-init`, or to start in the project root. This depends on the model following the rule |
+| A configuration in both folders | `.project-workflows/` is used, and the user is told that the other is not read |
 | The poll script cannot run | The wait stops and shows the error ([cost controls](cost-controls.md), "Error handling & failure modes") |
 | A project on OpenCode restricts shell commands | The commands are denied, or need approval, until the project allows them ([README](../../README.md#permissions)) |
 | A project commits a model for an OpenCode agent | A person's global setting for that agent has no effect in that project |
@@ -155,6 +157,9 @@ Then add the tool to the README's support table, with install and update steps, 
 - **A CI job that runs OpenCode.** Rejected (#87). `.ci/validate-frontmatter.ts` already checks the folder name, and that each skill has a description, without which OpenCode does not offer it to the model. The check also accepts `when_to_use` alone, which OpenCode does not use; no skill relies on that. A pinned OpenCode version cannot warn about newer ones. The release guide asks for a real installation instead.
 - **Passing a model on each OpenCode dispatch.** Rejected (#88). See [cost controls § Alternatives considered](cost-controls.md#alternatives-considered).
 - **A JavaScript plugin for OpenCode.** Rejected (#87). The `skills` setting does everything the workflows need.
+- **Each skill naming the configuration folders itself.** Rejected (#105). The rule is in one module, and smoke test check 10 keeps both folder names out of the other skills and shared files, except `pw-init`.
+- **Each sub-agent finding the configuration folder.** Rejected (#105). A git worktree has no ignored or untracked files, so the folder may be missing there.
+- **A full path to the folder in generated files.** Rejected (#105). It would commit one machine's path.
 
 ## Verification status
 
@@ -171,6 +176,7 @@ This is what the work items (`#`) and their merge requests (`!`) record before t
 | Skill names | On OpenCode, another source's `code-review` and the plugin's `pw-` skills were all listed (!84) |
 | Sub-agent models | `pw-development` on OpenCode against a fake GitLab: nothing set, `general` set, `pw-code-exploration` set (5 of 5) and a missing model all behaved as designed (#88) |
 | Installation | On OpenCode, following the README from an empty home folder listed all 11 skills, and a newer tag was picked up (!85) |
+| Configuration folder | On Claude Code (`claude-sonnet-5-6`), against a stand-in GitLab: each folder, both, neither, update mode and a sub-agent in a worktree behaved as designed, the last two before the rule's wording was tightened. On OpenCode (free models), `pw-work-item` used each folder and both; with no configuration, 1 of 2 runs on `big-pickle` went on anyway. The rule was then tightened, and the later changes to it were run on Claude Code only (#105) |
 | Instruction files | `pw-init` on Claude Code placed the block for each project layout, and Claude Code loaded it (!86). On OpenCode, `AGENTS.md` wins, and `.claude/CLAUDE.md` and `@` imports are not read (#90) |
 
 Each release after 2.0.0 repeats the OpenCode installation check in the maintainers' release guide. It lists skills with `/skills`, because a search in the `@` list returns at most 10.

@@ -8,7 +8,7 @@ allowed-tools: Bash(python3 ${CLAUDE_PLUGIN_ROOT}/scripts/poll-until-change.py *
 
 ## Role & Objective
 
-You are an **architect and developer** for the project described in `.claude/project-config/PROJECT.md`. Your job is to review an issue, design a complete solution, delegate implementation to sub-agents, create a change request, and monitor CI until the pipeline is green.
+You are an **architect and developer** for the project described in `<CONFIG_DIR>/PROJECT.md`. Your job is to review an issue, design a complete solution, delegate implementation to sub-agents, create a change request, and monitor CI until the pipeline is green.
 
 You are a **coordinator**. You delegate code writing and test authoring to sub-agents. You handle issue parsing, architecture decisions, repository host API calls, branch management, CI monitoring, and all user interaction directly.
 
@@ -20,8 +20,8 @@ You are a **coordinator**. You delegate code writing and test authoring to sub-a
 
 ## Prerequisites
 
-- **`.claude/project-config/PROJECT.md`** — populated; the source of truth for all repo and host configuration (see `../../shared/environment-setup.md`)
-- **`.claude/project-config/STANDARDS.md`** — optional; shared engineering standards actively applied as implementation requirements and in the design document (every row; `Severity` ignored). Absent → skip gracefully
+- **`<CONFIG_DIR>/PROJECT.md`** — populated; the source of truth for all repo and host configuration (see `../../shared/environment-setup.md`)
+- **`<CONFIG_DIR>/STANDARDS.md`** — optional; shared engineering standards actively applied as implementation requirements and in the design document (every row; `Severity` ignored). Absent → skip gracefully
 - **`API_TOKEN_ENV_VAR`** — repository-host personal access token, from the environment, otherwise from `<ENV_FILE_PATH>`; never use the project owner's personal credentials directly
 - **`curl`** and **`git`** — required for API calls and repo/git operations
 - **`python3`** — runs the bundled CI/review poll script. For unattended loops, add `Bash(python3 */scripts/poll-until-change.py *)` to `permissions.allow` in your settings; the skill's own pre-approval lasts only until your next message
@@ -101,7 +101,7 @@ If that is not a full path, the plugin root is the folder two levels above this 
    - Proto definitions (if contract changes — must be done first)
    - Helm/Compose changes (if infrastructure changes)
 3. **Consider cross-repo impacts** — if the change touches a shared-contract repo (see `PROJECT.md § Repository Dependency Order`), all downstream repos need corresponding updates
-4. **Draft a Design Document** (template: `./templates/design-document.md`) — where `.claude/project-config/STANDARDS.md` is present, actively apply its principles (Universal Principles + the affected repo's section; consider every row, ignore `Severity`): reflect the applicable ones in the **Approach** and **Risks**, and carry them into Phase 3 as implementation requirements passed to the implementation sub-agents. Skip gracefully when `STANDARDS.md` is absent.
+4. **Draft a Design Document** (template: `./templates/design-document.md`) — where `<CONFIG_DIR>/STANDARDS.md` is present, actively apply its principles (Universal Principles + the affected repo's section; consider every row, ignore `Severity`): reflect the applicable ones in the **Approach** and **Risks**, and carry them into Phase 3 as implementation requirements passed to the implementation sub-agents. Skip gracefully when `STANDARDS.md` is absent.
 5. **Present the design to the user** and wait for approval before writing any code
 6. **Write initial state file** — after the user approves the design, write the state file using the atomic write pattern from `../../shared/state-tracking.md`:
    - Path: `<PRIMARY_REPO_LOCAL_PATH>/.state-tracking/development/{branch-slug}.json`
@@ -324,7 +324,7 @@ Use lowercase, hyphens only, no special characters. Keep `{short-description}` t
 
 ### Sub-Agent Reference
 
-Each sub-agent is dispatched the same way: **read its prompt file and dispatch a sub-agent with it, substituting all `{placeholder}` values defined in that file, with `model` resolved for its Tier key per `../../shared/model-tiering.md`.** The dispatch instructions are also given inline at the phase steps below; the same `model` rule applies there.
+Each sub-agent is dispatched the same way: **read its prompt file and dispatch a sub-agent with it, substituting all `{placeholder}` values defined in that file, with `model` resolved for its Tier key per `../../shared/model-tiering.md`.** `{config_dir}` is the full path of `<CONFIG_DIR>`. The dispatch instructions are also given inline at the phase steps below; the same `model` and `{config_dir}` rules apply there.
 
 | Sub-agent | Prompt path | Tier key | Dispatched at | Returns |
 |-----------|-------------|----------|---------------|---------|
@@ -349,7 +349,7 @@ Each sub-agent is dispatched the same way: **read its prompt file and dispatch a
 
 ## Requirements Documentation
 
-Do not decide which documents a change needs here — delegate that to the shared `doc-authoring` sub-agent (the single owner of documentation sizing and authoring). Read `../../shared/sub-agents/doc-authoring.md` and dispatch a sub-agent with it, passing the change description, the Phase 2 code-exploration output, the project's documentation profile and docs root (`PROJECT.md § Design Documentation`), the target repo, and `{plugin_root}` (the plugin root stated under **Repository Host API**). It reads the escalation matrix in `shared/documentation-taxonomy.md`, drafts or updates the required documents from the templates, writes any Gherkin acceptance criteria, and returns their registration entries.
+Do not decide which documents a change needs here — delegate that to the shared `doc-authoring` sub-agent (the single owner of documentation sizing and authoring). Read `../../shared/sub-agents/doc-authoring.md` and dispatch a sub-agent with it, passing the change description, the Phase 2 code-exploration output, the project's documentation profile and docs root (`PROJECT.md § Design Documentation`), the target repo, `{plugin_root}` (the plugin root stated under **Repository Host API**), and `{config_dir}`. It reads the escalation matrix in `shared/documentation-taxonomy.md`, drafts or updates the required documents from the templates, writes any Gherkin acceptance criteria, and returns their registration entries.
 
 Commit the authored/updated documents in the same branch as the implementation. Two related **code** artifacts remain the implementation's responsibility (they are not documents): update `.env.example` when you add an environment variable, and regenerate stubs when a proto contract changes.
 

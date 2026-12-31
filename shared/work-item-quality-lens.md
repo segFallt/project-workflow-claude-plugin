@@ -13,7 +13,7 @@ Apply four lenses to the item:
 
 ## Standards overlay hook
 
-When `.claude/project-config/STANDARDS.md` is present, apply **every applicable row** — the **Universal Principles** section plus the **affected repo's** section — as additional critique criteria on top of the four lenses. **Ignore the `Severity` column** (triage below governs resolution). Degrade gracefully when the file is absent: skip this overlay, do not fabricate criteria. Do **not** embed any project-specific criteria in this module — all specifics are read from `STANDARDS.md` at runtime.
+When `<CONFIG_DIR>/STANDARDS.md` is present, apply **every applicable row** — the **Universal Principles** section plus the **affected repo's** section — as additional critique criteria on top of the four lenses. **Ignore the `Severity` column** (triage below governs resolution). Degrade gracefully when the file is absent: skip this overlay, do not fabricate criteria. Do **not** embed any project-specific criteria in this module — all specifics are read from `STANDARDS.md` at runtime.
 
 ## Triage classification
 

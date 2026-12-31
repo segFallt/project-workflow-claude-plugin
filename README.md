@@ -6,7 +6,7 @@ Reusable workflow skills for code review, development, testing, and issue manage
 
 `project-workflows` is a plugin for Claude Code and OpenCode V2 that provides 11 skills covering the full development lifecycle. Skills follow a coordinator + sub-agent pattern: a top-level skill orchestrates a task, makes the repository-host API calls itself, and delegates exploration, implementation, and review to specialised sub-agents.
 
-The plugin is project-agnostic — it reads project-specific configuration from files in `.claude/project-config/` (scaffolded by the `pw-init` skill) rather than hard-coding any project details.
+The plugin is project-agnostic — it reads project-specific configuration from files in one folder, `.project-workflows/` when it holds a `PROJECT.md` and `.claude/project-config/` otherwise (scaffolded by the `pw-init` skill), rather than hard-coding any project details.
 
 ## Supported Tools
 
@@ -38,7 +38,7 @@ For OpenCode installation, updating and usage, see [OpenCode V2](#opencode-v2).
 
 - [Claude Code CLI](https://claude.ai/code) installed (`npm install -g @anthropic-ai/claude-code`)
 - `curl` and `git` — used by the skills for host API calls and repository operations
-- A repository host access token in `API_TOKEN_ENV_VAR` (`pw-code-review` looks for `REVIEW_TOKEN_ENV_VAR` first). A token set in the environment wins; otherwise it is read from `.claude/project-config/.env`, which is optional. Without a token, skills stop before changing anything
+- A repository host access token in `API_TOKEN_ENV_VAR` (`pw-code-review` looks for `REVIEW_TOKEN_ENV_VAR` first). A token set in the environment wins; otherwise it is read from `.env` in the configuration folder, which is optional. Without a token, skills stop before changing anything
 - `python3` (standard library only) — runs the bundled `scripts/poll-until-change.py`, which waits on CI and review activity for `pw-development`, `pw-code-review` and the testing skills. While a skill waits for CI or review, it reads a message you send when the current wait command ends, up to 9 minutes later. In Claude Code, press `Esc` after sending the message to have it read at once; this interrupts the current wait
 - For unattended CI/review loops, allow the poll script permanently in your Claude Code settings. The skills pre-approve it only for the turn that invokes them:
   ```json

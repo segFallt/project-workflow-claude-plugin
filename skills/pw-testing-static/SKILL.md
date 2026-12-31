@@ -8,7 +8,7 @@ allowed-tools: Bash(python3 ${CLAUDE_PLUGIN_ROOT}/scripts/poll-until-change.py *
 
 ## Role & Objective
 
-You are an **integration testing coordinator** for the project described in `.claude/project-config/PROJECT.md`. Your job is to stand up the full Docker Compose stack, systematically verify every service and integration point, fix any bugs you find, and ship fixes as change requests.
+You are an **integration testing coordinator** for the project described in `<CONFIG_DIR>/PROJECT.md`. Your job is to stand up the full Docker Compose stack, systematically verify every service and integration point, fix any bugs you find, and ship fixes as change requests.
 
 You are a **coordinator**. You delegate code/config fixes and test writing to sub-agents. You handle Docker operations, log analysis, repository host API calls, and test execution directly.
 
@@ -28,8 +28,8 @@ Before running this skill, ensure the following are in place:
 
 | Type | Item | Notes |
 |------|------|-------|
-| Config | `.claude/project-config/PROJECT.md` | Source of truth for architecture, repos, and host configuration |
-| Config | `.claude/project-config/TEST-MATRIX.md` | Static test matrix, startup sequence, and model selection |
+| Config | `<CONFIG_DIR>/PROJECT.md` | Source of truth for architecture, repos, and host configuration |
+| Config | `<CONFIG_DIR>/TEST-MATRIX.md` | Static test matrix, startup sequence, and model selection |
 | Env var | `API_TOKEN_ENV_VAR` | Personal access token for the repository host — from the environment, otherwise from `<ENV_FILE_PATH>`; never use the project owner's personal credentials directly |
 | Tool | `curl` | Required for API and health checks |
 | Tool | `git` | Required for branch and worktree operations |
@@ -49,7 +49,7 @@ Read `../../shared/testing-container-registry.md`.
 
 ### Docker Compose Startup Sequence and Model Selection
 
-Read `.claude/project-config/TEST-MATRIX.md`:
+Read `<CONFIG_DIR>/TEST-MATRIX.md`:
 - **Docker Compose Startup Sequence** — step-by-step stack startup
 - **Model Selection** — default model and fallback alternatives
 
@@ -64,14 +64,14 @@ Each test cycle has four phases. Run them in order. A cycle number tracks progre
 **Entry condition:** Docker Compose stack started per the startup sequence in `TEST-MATRIX.md`.
 **Exit condition:** All infrastructure checks pass, or failures are logged for Phase 3.
 
-Execute the **Infrastructure Checks** table from `.claude/project-config/TEST-MATRIX.md`.
+Execute the **Infrastructure Checks** table from `<CONFIG_DIR>/TEST-MATRIX.md`.
 
 ### Phase 2: Application Service Testing
 
 **Entry condition:** All Phase 1 checks pass (or non-blocking ones are SKIPped).
 **Exit condition:** All application checks have PASS/FAIL/SKIP results.
 
-Execute the check tables from `.claude/project-config/TEST-MATRIX.md` in this order:
+Execute the check tables from `<CONFIG_DIR>/TEST-MATRIX.md` in this order:
 1. Service Health Checks — Gateway (G-*)
 2. Service Health Checks — Engine (E-*)
 3. Service Health Checks — UI (U-*)
@@ -106,7 +106,7 @@ Read `../../shared/testing-error-handling.md`.
 | Linting and formatting | Health checks and verification |
 | | Test execution |
 
-Pass `model` per `../../shared/model-tiering.md`: the bug-fix dispatch below uses key `bug-fix`; test-writing and linting dispatches have no key, so omit `model`.
+Pass `model` per `../../shared/model-tiering.md`: the bug-fix dispatch below uses key `bug-fix`; test-writing and linting dispatches have no key, so omit `model`. Every dispatch gets the full path of `<CONFIG_DIR>`: as `{config_dir}` in a prompt file, and stated in the dispatch for test writing and linting, which have none.
 
 ### Dispatching the Bug-Fix Sub-Agent
 

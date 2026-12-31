@@ -439,7 +439,8 @@ cd <WORKTREES_BASE>/<SERVICE_3_REPO>
 | `<REPO_HOST>` | Repository hosting platform | `GitLab` \| `GitHub` \| `Gitea` |
 | `<API_TOKEN_ENV_VAR>` | Env var name holding the general API token | `MY_PROJECT_GITLAB_TOKEN` |
 | `<REVIEW_TOKEN_ENV_VAR>` | Env var name holding the review bot token | `MY_PROJECT_REVIEW_TOKEN` |
-| `<ENV_FILE_PATH>` | Path to `.env` file | `.claude/project-config/.env` |
+| `<CONFIG_DIR>` | Configuration folder, relative to the project root | Set by `pw-init` |
+| `<ENV_FILE_PATH>` | Path to `.env` file | `<CONFIG_DIR>/.env` |
 | `<WORKTREES_BASE>` | Base directory for git worktrees and repo clones | `/workspace/my-project` |
 | `<PRD_DIRECTORY>` | Path to PRD files | `/workspace/my-project/docs/product/` |
 | `<REGISTRY_URL>` | Container registry URL | `registry.gitlab.com` |

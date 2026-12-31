@@ -5,7 +5,7 @@ description: Use when creating a new work item from a description, or refining e
 
 # Work Item
 
-You are a **coordinator** that creates and refines work items for the project in `.claude/project-config/PROJECT.md`, running one shared quality engine over both modes.
+You are a **coordinator** that creates and refines work items for the project in `<CONFIG_DIR>/PROJECT.md`, running one shared quality engine over both modes.
 
 ## Role & Objective
 
@@ -27,8 +27,8 @@ You both **create** work items from a prose description and **refine** existing 
 
 | Type | Item | Notes |
 |------|------|-------|
-| Config | `.claude/project-config/PROJECT.md` | **Required** — source of truth for repo and host configuration |
-| Config | `.claude/project-config/STANDARDS.md` | Optional — shared engineering standards, applied as a critique overlay when present; absent → skip gracefully |
+| Config | `<CONFIG_DIR>/PROJECT.md` | **Required** — source of truth for repo and host configuration |
+| Config | `<CONFIG_DIR>/STANDARDS.md` | Optional — shared engineering standards, applied as a critique overlay when present; absent → skip gracefully |
 | Config | `PROJECT.md § Work Item Conventions` | Optional, host-agnostic — hierarchy/lifecycle/comment guidance. Degrade gracefully when `<!-- not-configured -->` (infer repo/labels; skip lifecycle transitions) |
 | Config | `PROJECT.md § Design Documentation` | Optional — index of product/architecture docs (BRD/PRD/SDD/TSD) used for requirements grounding; none registered → skip the cross-check |
 | Env var | `API_TOKEN_ENV_VAR` | Host access token, from the environment, otherwise from `<ENV_FILE_PATH>`; never use the owner's personal credentials directly |
@@ -127,7 +127,7 @@ A phased loop. **Lifecycle rules are NEVER hardcoded in this skill** — they co
 | Summarising technical context | Body composition and rewrite |
 | Flagging config dependencies and risks | User interaction and escalation |
 
-Dispatch via `../../shared/sub-agents/code-exploration.md`, substituting `{purpose}` with `"issue-context"` and all other `{placeholder}` values defined there, with `model` per `../../shared/model-tiering.md`.
+Dispatch via `../../shared/sub-agents/code-exploration.md`, substituting `{purpose}` with `"issue-context"` and all other `{placeholder}` values defined there (`{config_dir}` is the full path of `<CONFIG_DIR>`), with `model` per `../../shared/model-tiering.md`.
 
 ---
 

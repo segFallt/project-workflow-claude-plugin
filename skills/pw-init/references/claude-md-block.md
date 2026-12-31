@@ -1,6 +1,6 @@
 ## Project Workflows Configuration
 
-Config directory: `.claude/project-config/`
+Config directory: `<CONFIG_DIR>/`
 
 ### Config Files
 

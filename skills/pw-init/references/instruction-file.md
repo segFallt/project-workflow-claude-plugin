@@ -20,7 +20,7 @@ The target is the first match:
 
 Then look for the block in `AGENTS.md`, `CLAUDE.md` and `.claude/CLAUDE.md`:
 
-- **In none:** append the contents of `./references/claude-md-block.md` verbatim to the target, after a blank line.
+- **In none:** append the contents of `./references/claude-md-block.md` to the target, after a blank line, verbatim except that `<CONFIG_DIR>` becomes the folder (Step 1).
 - **Only in the target:** write nothing.
 - **Only in another file:** show the lines that would move, then ask:
   > "The plugin's instructions are in `{file}`. OpenCode reads `AGENTS.md`, so it doesn't see them there. Move them to `AGENTS.md`?"

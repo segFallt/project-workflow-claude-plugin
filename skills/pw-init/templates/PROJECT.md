@@ -20,13 +20,13 @@
 | Group / Organization | `{group}` |
 | Group dashboard | `{group_dashboard}` |
 | API base | `{api_base_url}` |
-| Credential file | `.claude/project-config/.env` |
+| Credential file | `<CONFIG_DIR>/.env` |
 
 > See also: `## Container Registry` section below for registry URL and login command.
 
 ### Credential Loading
 
-Credentials come from the environment first, otherwise from `.claude/project-config/.env` (optional when they are set in the environment):
+Credentials come from the environment first, otherwise from `<CONFIG_DIR>/.env` (optional when they are set in the environment):
 
 ```
 API_TOKEN_ENV_VAR=<personal access token>

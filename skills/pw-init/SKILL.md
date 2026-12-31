@@ -16,9 +16,11 @@ Read `../../shared/tool-mapping.md`.
 
 ## Step 1: Detect Mode
 
+Read `../../shared/config-location.md` and set `<CONFIG_DIR>` to the folder it finds. When it finds none, do not stop: set `<CONFIG_DIR>` to the folder for a new setup, `.claude/project-config`. In every file you write, put the folder in place of `<CONFIG_DIR>`, relative to the project root.
+
 Read the filesystem to determine the mode:
 
-1. Check if `.claude/project-config/PROJECT.md` exists.
+1. Check if `<CONFIG_DIR>/PROJECT.md` exists.
 2. If it exists, check whether its first line contains `<!-- pw-version:`.
 
 **Mode routing:**
@@ -68,7 +70,7 @@ From the answers, **derive automatically** (do not ask):
 - `GROUP_DASHBOARD`: `<instance>/groups/<group>` (GitLab) or `<instance>/orgs/<org>` (GitHub/Gitea)
 - `{host}`: the lowercase platform (`gitlab` / `github` / `gitea`), which names the host-API reference (`pw-{host}-api`)
 
-**Generate immediately:** Read `./templates/PROJECT.md` — the canonical emittable skeleton — and write it to `.claude/project-config/PROJECT.md`, populated from the answers: substitute each `{placeholder}` with its derived value, and expand every `{not-configured stanza}` to the exact two-line marker defined by the **Not-Configured Marker** in `./references/file-generation-rules.md`. The template's `{not-configured stanza}` tokens mark sections not yet collected. Keep the first line — the `<!-- pw-version: ... -->` version stamp — and all 16 `##` headings exactly as written, in order: they are the canonical **Required Section Headings** in `./references/file-generation-rules.md`. For a fuller per-section structural reference with fill-in examples, see `./references/project-md-reference.md`.
+**Generate immediately:** Read `./templates/PROJECT.md` — the canonical emittable skeleton — and write it to `<CONFIG_DIR>/PROJECT.md`, populated from the answers: substitute each `{placeholder}` with its derived value and `<CONFIG_DIR>` with the folder from Step 1, and expand every `{not-configured stanza}` to the exact two-line marker defined by the **Not-Configured Marker** in `./references/file-generation-rules.md`. The template's `{not-configured stanza}` tokens mark sections not yet collected. Keep the first line — the `<!-- pw-version: ... -->` version stamp — and all 16 `##` headings exactly as written, in order: they are the canonical **Required Section Headings** in `./references/file-generation-rules.md`. For a fuller per-section structural reference with fill-in examples, see `./references/project-md-reference.md`.
 
 Confirm to the user: "PROJECT.md created with your project identity and source control settings."
 
@@ -227,7 +229,7 @@ Ask the user (multi-select):
 > - `pw-testing-static` — integration testing with static test matrix (needs TEST-MATRIX.md)
 > - `pw-testing-spec` — integration testing from specs: PRDs, issues, `.feature` files (needs TEST-MATRIX.md + SPEC-MANIFEST.md)
 
-**For `pw-code-review`:** Generate `.claude/project-config/STANDARDS.md` by **reading the template** at `skills/pw-init/templates/STANDARDS.md` (in the same plugin directory as this skill file). This template is the **single source** — do not inline its content here. Keep its `<!-- pw-version: 1.7.0 -->` first line and its `## Universal Principles` table.
+**For `pw-code-review`:** Generate `<CONFIG_DIR>/STANDARDS.md` by **reading the template** at `skills/pw-init/templates/STANDARDS.md` (in the same plugin directory as this skill file). This template is the **single source** — do not inline its content here. Keep its `<!-- pw-version: 1.7.0 -->` first line and its `## Universal Principles` table.
 
 **Interactive Universal Principles.** Present the seed Universal Principles rows from the template and ask the user to tailor them:
 
@@ -249,7 +251,7 @@ Apply their answers — for each added principle collect a Category, a "What to 
 
 Then ask: "Would you like to fill in repo-specific standards for any of your repos now? If yes, tell me which repos, the checks that matter most for each (common mistakes in the tech stack, project conventions), and a `Severity` for each." If they provide standards, update the relevant `## {repo_name}` sections with populated rows.
 
-**For `pw-testing-static` or `pw-testing-spec`:** Generate `.claude/project-config/TEST-MATRIX.md`:
+**For `pw-testing-static` or `pw-testing-spec`:** Generate `<CONFIG_DIR>/TEST-MATRIX.md`:
 
 Read the template file at `skills/pw-init/templates/TEST-MATRIX.md` (in the same plugin directory as this skill file) to get the exact structure. Add `<!-- pw-version: 1.7.0 -->` as the first line of the generated file, then pre-fill what you know from earlier phases:
 
@@ -258,7 +260,7 @@ Read the template file at `skills/pw-init/templates/TEST-MATRIX.md` (in the same
 
 Tell the user: "I've generated TEST-MATRIX.md with your infrastructure pre-filled. The `<!-- REPLACE THIS: ... -->` markers show sections that need your specific service details (container names, ports, health endpoints, browser test flows). Review the file and fill these in."
 
-**For `pw-testing-spec`:** Generate `.claude/project-config/SPEC-MANIFEST.md` from `skills/pw-init/templates/SPEC-MANIFEST.md`. Keep the `<!-- pw-version: 1.7.0 -->` first line, fill the **Spec Sources** table from the docs root and spec sources in `§ Design Documentation` (PRD directory, `.feature` globs, issue references), and replace the `<!-- REPLACE THIS -->` blocks in `## Test ID Prefixes` and `## Feature Priorities` from the user's answers to the question below. If `§ Design Documentation` has no spec sources (for example, it was skipped), ask where specs live too.
+**For `pw-testing-spec`:** Generate `<CONFIG_DIR>/SPEC-MANIFEST.md` from `skills/pw-init/templates/SPEC-MANIFEST.md`. Keep the `<!-- pw-version: 1.7.0 -->` first line, fill the **Spec Sources** table from the docs root and spec sources in `§ Design Documentation` (PRD directory, `.feature` globs, issue references), and replace the `<!-- REPLACE THIS -->` blocks in `## Test ID Prefixes` and `## Feature Priorities` from the user's answers to the question below. If `§ Design Documentation` has no spec sources (for example, it was skipped), ask where specs live too.
 
 Ask:
 > "For the SPEC-MANIFEST, I need your feature categories. For each feature area in your project, provide:
@@ -279,7 +281,7 @@ Ask:
 
 ## Step 8: Fresh Init — Environment Setup
 
-Always generate `.claude/project-config/.env.example` with:
+Always generate `<CONFIG_DIR>/.env.example` with:
 ```
 # project-workflows environment variables
 # Copy this file to .env and fill in the values before using operational skills.
@@ -295,12 +297,12 @@ REVIEW_TOKEN_ENV_VAR=
 REPO_HOST_URL=
 ```
 
-Apply the **Credential File Rule** in `./references/file-generation-rules.md` to `.claude/project-config/.env`, even if the user will create that file later.
+Apply the **Credential File Rule** in `./references/file-generation-rules.md` to `<CONFIG_DIR>/.env`, even if the user will create that file later.
 
 Do not ask for a token when the file is tracked or the rule says to write none: explain why. Do not ask either when the file exists already: say that it is left unchanged, and do not open it. Otherwise ask the user:
-> "The `.env` file is optional when the token is already set in your environment. Would you like to create it now? It will be written directly to `.claude/project-config/.env` — your token will not be stored anywhere else. If yes, provide your API token value."
+> "The `.env` file is optional when the token is already set in your environment. Would you like to create it now? It will be written directly to `<CONFIG_DIR>/.env` — your token will not be stored anywhere else. If yes, provide your API token value."
 
-If yes: create `.claude/project-config/.env` with `API_TOKEN_ENV_VAR={token}` and the other two variables empty with comments.
+If yes: create `<CONFIG_DIR>/.env` with `API_TOKEN_ENV_VAR={token}` and the other two variables empty with comments.
 
 If no: note that before using any operational skill they should set `API_TOKEN_ENV_VAR` in the environment, or copy `.env.example` to `.env` and fill it in.
 
