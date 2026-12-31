@@ -469,7 +469,7 @@ class GitHubAdapter(HostAdapter):
         pr = self.client.get_json(f"{base}/pulls/{t.iid}")  # GET_CR
         # GET_CR_DISCUSSIONS: /repos/:o/:r/pulls/:n/comments (all pages)
         review_comments = self.client.get_pages(f"{base}/pulls/{t.iid}/comments", "per_page", 100)
-        # reviews (UNAPPROVE_CR step 1 listing): /repos/:o/:r/pulls/:n/reviews (all pages)
+        # reviews (the list that UNAPPROVE_CR reads): /repos/:o/:r/pulls/:n/reviews (all pages)
         reviews = self.client.get_pages(f"{base}/pulls/{t.iid}/reviews", "per_page", 100)
         # GET_CR_COMMENTS (general comments): /repos/:o/:r/issues/:n/comments (all pages)
         issue_comments = self.client.get_pages(f"{base}/issues/{t.iid}/comments", "per_page", 100)

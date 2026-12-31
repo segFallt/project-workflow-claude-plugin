@@ -79,7 +79,7 @@ All API calls in this skill use the following **standardized operation names**. 
 - `POST_CR_COMMENT` — post a general comment on a CR
 - `POST_CR_INLINE_COMMENT` — post an inline comment on a specific line/file
 - `APPROVE_CR` — approve a CR
-- `UNAPPROVE_CR` — remove approval from a CR
+- `UNAPPROVE_CR` — withdraw this skill's own approval from a CR
 - `RESOLVE_CR_THREAD` — resolve/unresolve a discussion thread
 - `REPLY_TO_CR_THREAD` — reply to an existing discussion thread
 - `GET_CR_LINKED_ISSUES` — get issues linked to/closed by a CR
@@ -107,6 +107,8 @@ rm -f "<PRIMARY_REPO_LOCAL_PATH>/.state-tracking/code-review/tracking.json"
 - **Failed** (anything else: a server error, a timeout, too many requests, no answer): try once more and judge that answer by this rule. If it fails too, tell the user that the review passed, that the approval is missing and why. Do not call the CR approved.
 
 Never try the approval with another token. Whatever the outcome, the review is finished: the posted summary is its result.
+
+**Withdrawal rule (referenced by both phases):** `UNAPPROVE_CR` withdraws only the approval of this skill's own account. When there is none, that is not an error. If the withdrawal is refused or fails (a status that the `UNAPPROVE_CR` recipe calls neither a success nor nothing to withdraw, no answer included), tell the user that the old approval still stands, or may still stand, and why. If the account or the reviews cannot be read, withdraw nothing and tell the user why, and that an earlier approval may still stand. Never try with another token. None of this is a failed review: the **Error Handling** rule to skip to the next CR does not apply, the CR goes on the tracking list or stays on it, and `last_review_at` is saved.
 
 ### Phase 1: Initial Review Sweep
 
@@ -139,7 +141,7 @@ Never try the approval with another token. Whatever the outcome, the review is f
    b. Last, post the summary comment via `POST_CR_COMMENT` using the Summary Comment template (see `./templates/comment-formatting.md`)
 8. **Approve or revoke** based on verdict:
    - If verdict is `approve` → follow the **Approval rule** above; then, whatever its outcome, remove the CR from the tracking list if it is there (an earlier session can have added it) and **persist the tracking list** (per the Tracking-list persistence rule above)
-   - If verdict is `request_changes` → call `UNAPPROVE_CR` to revoke any pre-existing approval; **add the CR to the monitoring list** for Phase 2 (record `project_id`, `cr_id`, `web_url`, `last_review_at` = timestamp of the review comment just posted, `review_round` = 1); write the updated tracking list to `<PRIMARY_REPO_LOCAL_PATH>/.state-tracking/code-review/tracking.json` using the atomic write pattern from `../../shared/state-tracking.md`
+   - If verdict is `request_changes` → call `UNAPPROVE_CR` and follow the **Withdrawal rule** above; **add the CR to the monitoring list** for Phase 2 (record `project_id`, `cr_id`, `web_url`, `last_review_at` = timestamp of the review comment just posted, `review_round` = 1); write the updated tracking list to `<PRIMARY_REPO_LOCAL_PATH>/.state-tracking/code-review/tracking.json` using the atomic write pattern from `../../shared/state-tracking.md`
 9. **Proceed to Phase 2** when all CRs have been processed
 
 ### Phase 2: Feedback Monitoring Loop
@@ -187,14 +189,14 @@ After the sweep, monitor all CRs in the tracking list until each is resolved. Th
       - Last, post the summary comment via `POST_CR_COMMENT` (include round number, see `./templates/comment-formatting.md`)
    h. **Approve or revoke** based on new verdict:
       - If verdict is `approve` → follow the **Approval rule** above; then, whatever its outcome, remove the CR from the tracking list and **persist the tracking list** (per the Tracking-list persistence rule above)
-      - If verdict is `request_changes` → call `UNAPPROVE_CR`; update `last_review_at` = now; continue tracking
+      - If verdict is `request_changes` → call `UNAPPROVE_CR` and follow the **Withdrawal rule** above; update `last_review_at` = now; continue tracking
    i. Return to step 1
 
 5. **Exit loop** when the tracking list is empty (each monitored CR is merged or closed, or its review ended with `approve`)
 
 ### Error Handling
 
-- If any single CR fails (API error, sub-agent error), **log the error and skip to the next CR**. A refused or failed approval follows the **Approval rule** instead
+- If any single CR fails (API error, sub-agent error), **log the error and skip to the next CR**. A refused or failed approval follows the **Approval rule** instead, and a refused or failed withdrawal the **Withdrawal rule**
 - Never let one failed CR crash the entire cycle or monitoring loop
 - If the CR list call fails, abort the cycle and report the error
 
@@ -232,6 +234,6 @@ The **Universal Principles** section applies to all repos. When dispatching sub-
 | **suggestion** | NO | Style improvements, refactoring opportunities, minor readability tweaks |
 | **praise** | NO | Something done well — always include at least one per review |
 
-**Decision rule:** If any finding is `critical` or `warning` → `request_changes` (and revoke any existing approval). Otherwise → `approve`.
+**Decision rule:** If any finding is `critical` or `warning` → `request_changes` (and withdraw this skill's own approval). Otherwise → `approve`.
 
 > **Interaction with `STANDARDS.md` floors:** the severity vocabulary here (`critical`, `warning`, `suggestion`) is identical to the `Severity` column in `STANDARDS.md`. A finding mapped to a standards row takes that row's `Severity` as its **floor** (escalate-only, never silently downgraded — see **Standards** above); findings mapped to no row, and all findings when `STANDARDS.md` is absent, use this framework directly. Either way the decision rule above applies unchanged, since a floor only ever raises a severity.

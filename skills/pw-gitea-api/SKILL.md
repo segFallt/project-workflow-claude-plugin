@@ -206,22 +206,45 @@ A refusal is normally `422`, for example when the account is the PR's author; th
 
 ### 6. UNAPPROVE_CR
 
-Dismiss a prior approval review directly (**Gitea 1.24+**).
+Withdraw the approval that the token's own account gave. Gitea counts only the newest approval or rejection of each reviewer, so a new review that requests changes replaces the approval. (Dismissing a review needs repository administration.)
 
+**Step 1 — Get the account's `login`** (the token needs the scope `read:user`):
 ```bash
-curl -s -X POST \
+USER_ANSWER=$(curl -s -H "Authorization: token $<API_TOKEN_ENV_VAR>" \
+  -H "Accept: application/json" \
+  "<INSTANCE_URL>/api/v1/user")
+LOGIN=$(printf '%s' "$USER_ANSWER" | jq -r '.login // empty')
+if [ -n "$LOGIN" ]; then printf '%s\n' "$LOGIN"; else printf 'No login: %s\n' "$USER_ANSWER" >&2; fi
+```
+
+**Step 2 — Find the account's newest approval or rejection.** Run the loop from the Pagination section with `{endpoint_url}` = `<INSTANCE_URL>/api/v1/repos/<OWNER>/{repo_name}/pulls/{index}/reviews`, and end the same command with:
+```bash
+if [ -z "$ALL_RESULTS" ]; then echo "The reviews could not be read" >&2
+else printf '%s' "$ALL_RESULTS" | jq -r '[.[] | select(.user.login == "{login}" and .dismissed != true
+  and (.state == "APPROVED" or .state == "REQUEST_CHANGES"))] | sort_by(.id) | last | .state // empty'
+fi
+```
+
+If step 1 gives no login or step 2 cannot read the reviews, withdraw nothing and report why. If step 2 reads them and prints anything but `APPROVED`, there is nothing to withdraw: that is not an error.
+
+**Step 3 — Only if step 2 printed `APPROVED`, request changes,** without inline comments. Gitea requires a text:
+```bash
+curl -s -w '\n%{http_code}' -X POST \
   -H "Authorization: token $<API_TOKEN_ENV_VAR>" \
   -H "Accept: application/json" \
   -H "Content-Type: application/json" \
-  -d '{"message": "Withdrawing previous approval — changes needed.", "priors": false}' \
-  "<INSTANCE_URL>/api/v1/repos/<OWNER>/{repo_name}/pulls/{index}/reviews/{review_id}/dismissals"
+  -d '{
+    "event": "REQUEST_CHANGES",
+    "body": "{role lines}\n\nWithdrawing the previous approval — changes needed."
+  }' \
+  "<INSTANCE_URL>/api/v1/repos/<OWNER>/{repo_name}/pulls/{index}/reviews"
 ```
 
-Undismiss with the same path ending in `/undismissals` (no body). Body struct: `DismissPullReviewOptions` (`message`, `priors`).
+The text of a review that requests changes starts with the role lines (`shared/role-markers.md`).
 
-> **Version guard:** `dismissals`/`undismissals` are available on all supported servers (**1.24+**). If a server predates it (404), fall back to submitting a superseding `REQUEST_CHANGES` review on `.../pulls/{index}/reviews` — the latest review per user is the effective state. The text of a review that requests changes starts with the role lines (`shared/role-markers.md`).
+**Key response fields:** `id`, `state` (`REQUEST_CHANGES`), `dismissed`, `user`. The last line is the HTTP status (`000`: no answer). With a 4xx status the approval still stands and the reason is in `message`; with `000` or 5xx it may still stand.
 
-**Key response fields:** `id`, `state`, `dismissed`, `user`.
+> **⚠️ Pagination required:** The list of reviews may return limited results per page.
 
 ---
 
