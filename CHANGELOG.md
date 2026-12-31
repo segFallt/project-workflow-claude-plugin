@@ -11,14 +11,52 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Skills also find the project configuration in `.project-workflows/`, and use it when it holds a `PROJECT.md`. Existing projects in `.claude/project-config/` need no change (#105).
 - Steps for [moving an existing project to `.project-workflows/`](https://github.com/segFallt/project-workflow-claude-plugin#moving-an-existing-project-to-project-workflows). The move is optional. If your project is moved, each person moves their own token file: `mv -n .claude/project-config/.env .project-workflows/.env` (#106).
+- Comments posted by `pw-development` and `pw-code-review` now start with a label that shows which agent wrote them, Developer agent or Reviewer agent (#107).
+- The README says what works when both skills and a person use one account (#108).
+- A [review collaboration PRD](https://github.com/segFallt/project-workflow-claude-plugin/blob/main/docs/product/review-collaboration.md) describes how `pw-development`, `pw-code-review` and people review a change request together: who reacts to whom, what the agents leave alone and what differs between hosts (#119).
 
 ### Changed
 
 - New projects get their configuration in `.project-workflows/`. Everyone on such a project needs plugin version 2.1.0 or later. Projects that already have a configuration keep their folder. `pw-init` names any files left in `.claude/project-config/` that will not be read, and asks before it changes a guide that names another folder (#115).
+- `pw-code-review` now posts the review summary after the inline comments, thread replies and resolved threads (#107).
+- On Gitea, the review that carries inline comments now has an empty body (#107).
+- `pw-code-review` summaries now state the verdict as "✅ Approve" or "❌ Request changes", not as an approval (#110).
+- The README and the message about a missing review token now say that a shared account may be unable to approve, and that an approval by the author's account does not replace a second person's (#110).
+- `pw-development` and `pw-code-review` decide by role marker, not by account, which comments they react to (#108).
+- With separate accounts, a person's comment on a session's account now counts (#108).
+- System notes of GitLab and approvals without text no longer end a wait, including the note that a review was requested (#108).
+- On GitLab and Gitea, a thread that a session resolves itself can end its wait once (#108).
+- Two reviewer sessions on different accounts no longer react to each other's comments (#108).
+- An edited title or description no longer starts another review (#108).
+- Each open change request reviewed by an older version is reviewed once more (#108).
+- On a change request started with an older version, earlier replies of `pw-development` have no marker and count once as a person's comments (#108).
+- After the update, a saved wait can end once with nothing new. A rejected token is now reported after three polls (#108).
+- On GitHub and Gitea, `pw-code-review` now leaves out draft reviews. On GitHub, it also gets the texts of reviews along with the review threads (#109).
+- On Gitea, `pw-code-review` withdraws its approval by submitting a review that requests changes instead of dismissing one. If branch protection blocks on rejected reviews, the pull request cannot be merged until that account approves (#117).
+- A token that cannot read its own account, such as a Gitea token without `read:user`, no longer withdraws an approval, and `pw-code-review` says so (#117).
 
 ### Fixed
 
 - Sub-agents read the same configuration as the skill that starts them, also in a git worktree that has no copy of it (#105).
+- On Gitea, reading the comments of a long pull request no longer loops forever: general comments and each review's comments are read with a single request (#78).
+- `pw-code-review` now finishes a review when the host refuses the approval: it tells you that the review passed, that the host refused, and that another account has to approve if your project requires it (#110).
+- `pw-code-review` now retries a failed approval once, tells you if the approval is still missing, and on GitLab counts an approval already given as approved (#110).
+- `pw-code-review` now checks a merge or pull request against the issues that its description names but does not close, such as "Part of #12", and judges only the acceptance criteria relevant to it. A review can now repeat parts of any issue that its token may read; limit this through the rights of the review token (without one, the general token is used) (#121).
+- The page loop of the GitLab, GitHub and Gitea skills reads every entry in `bash`, `dash` and `zsh`, also when an entry has a line break, and stops with an error when the host answers with anything other than a list (#122).
+- Saved state, and the name and email for commits, are read correctly in `dash` and `zsh` when the text has a line break (#122).
+- On a shared account, review findings and replies are no longer ignored (#108).
+- A comment written while a session works on a round is no longer lost (#108).
+- A resolved thread now ends a wait on Gitea, and on GitLab also when the same account resolved it (#108).
+- A person's unsubmitted draft review no longer counts (#108).
+- The reviewer's own summary no longer starts another review (#108).
+- A review that the first sweep starts for an already reviewed change request is now a re-review: it reads the comments and follows up its threads. On GitHub and Gitea, a re-review also gets the general comments (#108).
+- `pw-development` no longer resolves a thread that got a new comment during the fix (#108).
+- On GitHub and Gitea, `pw-development` now presents general comments and the texts of submitted reviews as feedback, and answers them with a comment that links to the request. Unfinished (draft) reviews are ignored (#109).
+- On every host, feedback that was not handled before a session ended is presented again when the session is resumed (#109).
+- When a review requests changes, `pw-code-review` withdraws only the approval of its own account. On GitHub it could dismiss another person's approval (#117).
+- On Gitea, `pw-code-review` can withdraw its approval without repository administration rights (#117).
+- `pw-code-review` resolves and replies only in review threads that a reviewer agent started, so a person's question is no longer marked as settled (#118).
+- The Gitea reference groups inline comments into threads as the server version does, and says to resolve the first comment of a thread (#118).
 
 ### Security
 
