@@ -612,7 +612,7 @@ curl -s -X POST \
   "https://api.github.com/repos/<OWNER>/{repo_name}/pulls/{pull_number}/comments/{comment_id}/replies"
 ```
 
-> **Note:** `{comment_id}` is the `id` of the top-level review comment in the thread. You can get this from the `GET_CR_DISCUSSIONS` response — use the comment that has no `in_reply_to_id` (it is the thread root).
+> **Note:** `{comment_id}` is the `id` of the top-level review comment in the thread. You can get this from the `GET_CR_DISCUSSIONS` response — use the comment that has no `in_reply_to_id` (it is the thread root). A review entry from that operation is not a comment and is never a thread root.
 
 **Key response fields:** `id`, `body`, `user`, `created_at`, `html_url`, `in_reply_to_id`.
 
@@ -620,8 +620,9 @@ curl -s -X POST \
 
 ### 25. GET_CR_DISCUSSIONS
 
-Get all review comment threads on a pull request.
+Get all review comment threads on a pull request, and the texts of its reviews. They are two separate lists — query both.
 
+**Review comments (the threads):**
 ```bash
 curl -s -H "Authorization: Bearer $<API_TOKEN_ENV_VAR>" \
   -H "Accept: application/vnd.github+json" \
@@ -629,11 +630,25 @@ curl -s -H "Authorization: Bearer $<API_TOKEN_ENV_VAR>" \
   "https://api.github.com/repos/<OWNER>/{repo_name}/pulls/{pull_number}/comments?per_page=100"
 ```
 
-**Key response fields:** Array of review comment objects. Each has `id`, `body`, `user`, `path`, `line`, `side`, `in_reply_to_id`, `created_at`, `updated_at`, `html_url`.
+**Reviews:**
+```bash
+curl -s -H "Authorization: Bearer $<API_TOKEN_ENV_VAR>" \
+  -H "Accept: application/vnd.github+json" \
+  -H "X-GitHub-Api-Version: 2022-11-28" \
+  "https://api.github.com/repos/<OWNER>/{repo_name}/pulls/{pull_number}/reviews?per_page=100"
+```
+
+**Key response fields (review comments):** Array of review comment objects. Each has `id`, `body`, `user`, `path`, `line`, `side`, `in_reply_to_id`, `pull_request_review_id`, `created_at`, `updated_at`, `html_url`.
+
+**Key response fields (reviews):** Array of review objects, each with `id`, `body`, `state`, `user`, `submitted_at`, `html_url`.
+
+> **Reviews are not threads:** a review entry has no replies, cannot be resolved, and is never a thread root, although it has no `in_reply_to_id`.
+
+> **Drafts and empty entries:** a review with `state: "PENDING"` is a draft (it has no `submitted_at`). Leave it out, and leave out the review comments whose `pull_request_review_id` is its `id`. Then leave out the reviews without text (`body` empty); their review comments still count.
 
 > **Threading model:** GitHub uses `in_reply_to_id` to represent threads. Comments where `in_reply_to_id` is absent or `null` are thread roots. Comments with `in_reply_to_id` set are replies to that root comment. To reconstruct threads, group comments by their root `id` — all replies point back to the same root comment's `id` via their `in_reply_to_id` field.
 
-> **⚠️ Pagination required:** This endpoint returns at most 100 items per page. You MUST paginate through all pages (see Pagination section above) to ensure no review threads are missed.
+> **⚠️ Pagination required:** Both lists return at most 100 items per page. You MUST paginate through all pages of both (see Pagination section above) to ensure no review threads or review texts are missed.
 
 ---
 

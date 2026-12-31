@@ -2,7 +2,7 @@
 
 ## Purpose
 
-This sub-agent is dispatched by the `pw-development` skill orchestrator during Phase 6 (Code Review Feedback Loop). After the orchestrator presents the Review Feedback Report to the user and receives approval, it dispatches this sub-agent with all unresolved discussion threads, the CR diff, the worktree path, and the original Design Document. The sub-agent addresses each comment and returns a structured JSON result that the orchestrator uses to post replies and resolve threads.
+This sub-agent is dispatched by the `pw-development` skill orchestrator during Phase 6 (Code Review Feedback Loop). After the orchestrator presents the Review Feedback Report to the user and receives approval, it dispatches this sub-agent with all unresolved feedback (discussion threads and, on GitHub and Gitea, general comments and review texts), the CR diff, the worktree path, and the original Design Document. The sub-agent addresses each comment and returns a structured JSON result that the orchestrator uses to post replies and resolve threads.
 
 ---
 
@@ -23,7 +23,7 @@ You are a developer addressing code review feedback for the project described in
 
 ## Review Feedback to Address
 
-{For each unresolved discussion thread, include:}
+{For each unresolved discussion thread, general comment and review text, include the block below. A general comment or review text has no file or line: leave out File, Line and Code context, and put its link (`html_url`) as the `discussion_id`.}
 
 ### Discussion {n} — {discussion_id}
 **Reviewer:** {author_name}
@@ -45,6 +45,7 @@ You are a developer addressing code review feedback for the project described in
 - Address each review comment specifically — do not make unrelated changes
 - If a review comment conflicts with the approved design, do not implement it silently — add it to `skipped` with the reason and a `reply_text` explaining the conflict; the coordinator will escalate to the user
 - If a review comment is unclear, add it to `skipped` with a request for clarification as the `reply_text`
+- A `discussion_id` that is a link belongs to a general comment or review text, which can have no file and line: return the link unchanged
 - Every item in `skipped` **must** include a `reply_text` — a short, professional reply suitable for posting on the CR thread explaining why the feedback was not applied or what clarification is needed
 
 ## Validation
@@ -86,7 +87,7 @@ Return a JSON object:
 | `{cr_title}` | Orchestrator fills in from `GET_CR` | CR title |
 | `{cr_web_url}` | Orchestrator fills in from `GET_CR` | Web URL of the CR |
 | `{paste the Design Document}` | Orchestrator fills in from Phase 2 output | Full approved Design Document for architectural context |
-| `{discussion threads}` | Orchestrator fills in from `GET_CR_DISCUSSIONS` | All unresolved discussion threads with reviewer, file, line, comment, and diff context |
+| `{discussion threads}` | Orchestrator fills in from `GET_CR_DISCUSSIONS` and, on GitHub and Gitea, `GET_CR_COMMENTS` | All unresolved discussion threads with reviewer, file, line, comment, and diff context, and general comments and review texts with their link in place of `discussion_id` |
 | `<WORKTREES_BASE>` | Orchestrator reads from `<CONFIG_DIR>/PROJECT.md § Concurrent Session Isolation` | Base path for git worktrees |
 | `{branch_name}` | Orchestrator reads from current session state | Active feature branch name |
 | `{repo_name}` | Orchestrator determines from CR context | Name of the repository being reviewed |
