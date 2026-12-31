@@ -85,13 +85,19 @@ This creates the following files in `.project-workflows/`. A project that alread
 
 | File | Purpose |
 |------|---------|
-| `PROJECT.md` | Project overview, repositories, API credentials, team context |
+| `PROJECT.md` | Short manifest: project overview, repositories, API credentials, and a table that says when to read each of the other files |
+| `REPOSITORY-<NAME>.md` | Tech stack, key paths, commands and CI stages of one repository |
+| `ARCHITECTURE.md` | Cross-cutting concerns, terminology, API endpoints and database schema |
+| `WORK-ITEM-CONVENTIONS.md` | Work item hierarchy, lifecycle and comment conventions |
+| `LOCAL-DEVELOPMENT.md` | How to start and run the project locally |
 | `STANDARDS.md` | Shared, severity-graded engineering standards (Universal Principles + per-repo) applied by `pw-code-review`, `pw-development`, and `pw-work-item` |
 | `TEST-MATRIX.md` | Static test matrix for the `pw-testing-static` skill |
 | `SPEC-MANIFEST.md` | Spec discovery rules (PRDs, issues, `.feature` files) for the `pw-testing-spec` skill |
 | `.env.example` | Environment variable template for API tokens |
 
 Populate these files with your project's details. All other skills read from them at runtime — no further configuration required.
+
+`REPOSITORY-<NAME>.md`, `ARCHITECTURE.md`, `WORK-ITEM-CONVENTIONS.md` and `LOCAL-DEVELOPMENT.md` are written for what you fill in. If you already have a document on one of these subjects, give `pw-init` its path: `PROJECT.md` then links to it, and setup leaves the document unchanged. A project whose `PROJECT.md` holds these details itself keeps that layout.
 
 A section of `PROJECT.md` can link to a document instead of holding the text. A skill then opens the document only when it needs the section:
 
@@ -103,7 +109,7 @@ A section of `PROJECT.md` can link to a document instead of holding the text. A 
 
 A relative link starts at the folder of `PROJECT.md`. The document can be anywhere, also in another repository. Everyone on the project then needs plugin version 2.1.0 or later: older versions do not have this rule.
 
-`pw-init` also writes a short guide to the plugin into one instruction file: `AGENTS.md` if the project has one, otherwise `CLAUDE.md` or `.claude/CLAUDE.md` (it creates `CLAUDE.md` if there is neither). OpenCode does not read `.claude/CLAUDE.md`. Claude Code reads `AGENTS.md` by itself from version 2.1.277 (2.1.281 on Amazon Bedrock or with telemetry disabled), but not when a `CLAUDE.md`, `.claude/CLAUDE.md` or `CLAUDE.local.md` is in the project folder or above it; `pw-init` then offers to add an `@AGENTS.md` import line.
+`pw-init` also writes a short guide to the plugin, which points to `PROJECT.md`, into one instruction file: `AGENTS.md` if the project has one, otherwise `CLAUDE.md` or `.claude/CLAUDE.md` (it creates `CLAUDE.md` if there is neither). OpenCode does not read `.claude/CLAUDE.md`. Claude Code reads `AGENTS.md` by itself from version 2.1.277 (2.1.281 on Amazon Bedrock or with telemetry disabled), but not when a `CLAUDE.md`, `.claude/CLAUDE.md` or `CLAUDE.local.md` is in the project folder or above it; `pw-init` then offers to add an `@AGENTS.md` import line.
 
 ## Moving an existing project to `.project-workflows/`
 

@@ -4,6 +4,20 @@
 
 > **Purpose:** This file provides the AI coding agent with the information needed to navigate, understand, and modify the project codebase. It is the central configuration that all action prompts reference at runtime via `PROJECT.md § Section Name` patterns. Fill in every section before using the action prompts.
 
+The table at the top says which file to read when (rows: `section-templates.md § Where Sections Go`):
+
+```
+| File | Read when |
+|------|-----------|
+| [REPOSITORY-API.md](REPOSITORY-API.md) | A task touches `api` |
+| [ARCHITECTURE.md](ARCHITECTURE.md) | A task changes how components work together, an endpoint or a table, or a term is unclear |
+| [WORK-ITEM-CONVENTIONS.md](WORK-ITEM-CONVENTIONS.md) | A task creates, changes or comments on a work item, or creates a change request |
+| [LOCAL-DEVELOPMENT.md](LOCAL-DEVELOPMENT.md) | A task starts the project, or runs its services or tests locally |
+| [STANDARDS.md](STANDARDS.md) | A task designs, writes or reviews a change |
+| [TEST-MATRIX.md](TEST-MATRIX.md) | A task runs or changes integration tests |
+| [SPEC-MANIFEST.md](SPEC-MANIFEST.md) | A task makes tests from specifications |
+```
+
 ---
 
 ## Overview
@@ -99,6 +113,14 @@ docker login <REGISTRY_URL> -u <username> -p $<API_TOKEN_ENV_VAR>
 ## Tech Stacks Per Repo
 
 > [FILL IN] Document the tech stack for each repository. Repeat the block below for each repo in your project.
+
+When the details are in files, the section holds only the links:
+
+```
+## Tech Stacks Per Repo
+
+- [`api`](REPOSITORY-API.md)
+```
 
 ### `<REPO_NAME>`
 

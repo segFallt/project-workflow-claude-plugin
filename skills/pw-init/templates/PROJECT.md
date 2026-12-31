@@ -3,6 +3,12 @@
 
 > **Purpose:** This file provides the AI coding agent with the information needed to navigate, understand, and modify the project codebase. It is the central configuration that all action prompts reference at runtime via `PROJECT.md § Section Name` patterns.
 
+| File | Read when |
+|------|-----------|
+| [STANDARDS.md](STANDARDS.md) | A task designs, writes or reviews a change |
+| [TEST-MATRIX.md](TEST-MATRIX.md) | A task runs or changes integration tests |
+| [SPEC-MANIFEST.md](SPEC-MANIFEST.md) | A task makes tests from specifications |
+
 ---
 
 ## Overview

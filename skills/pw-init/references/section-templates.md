@@ -1,3 +1,37 @@
+## Where Sections Go
+
+These sections go to a file in `<CONFIG_DIR>`. All others stay in `PROJECT.md`.
+
+| Section | File | Read when |
+|---------|------|-----------|
+| Tech Stacks Per Repo | `REPOSITORY-<NAME>.md`, one for each repository | A task touches `{repo_name}` |
+| Cross-Cutting Concerns | `ARCHITECTURE.md` | A task changes how components work together |
+| API Endpoints | `ARCHITECTURE.md` | A task changes an endpoint |
+| Database Schema | `ARCHITECTURE.md` | A task changes a table |
+| Domain Concepts › Terminology | `ARCHITECTURE.md` | A term is unclear |
+| Work Item Conventions | `WORK-ITEM-CONVENTIONS.md` | A task creates, changes or comments on a work item, or creates a change request |
+| Local Development | `LOCAL-DEVELOPMENT.md` | A task starts the project, or runs its services or tests locally |
+
+- Names are in capitals, also the repository's: `trading-engine` gets `REPOSITORY-TRADING-ENGINE.md`.
+- A file starts with the heading of its first section (for Terminology, `## Domain Concepts`), with no version stamp above it. Later sections are added to it.
+- In `PROJECT.md`, the section keeps its heading, with only the link below it. Tech Stacks Per Repo has a list with one link for each repository. Of Domain Concepts, only `### Terminology` becomes a link:
+
+  ```
+  ## API Endpoints
+
+  [ARCHITECTURE.md](ARCHITECTURE.md)
+  ```
+
+  ```
+  ## Tech Stacks Per Repo
+
+  - [`api`](REPOSITORY-API.md)
+  ```
+- **Table:** each linked file, also the user's own document, has one row in the table at the top of `PROJECT.md`, above the `STANDARDS.md` row. Its "Read when" names only the subjects of the sections that the file holds, in one sentence: with all four sections of `ARCHITECTURE.md`, "A task changes how components work together, an endpoint or a table, or a term is unclear". The documents in the Design Documentation table get no row.
+- **The user's own document:** when the answer is the path of a document, link to it, write no file and leave the document unchanged. A relative path from the user starts at the project root; in the link, it starts at `<CONFIG_DIR>`. When the path does not exist, say so and ask again.
+- Never overwrite a file that `PROJECT.md` does not link to, and never add a section to a document that the user named: ask for another file name.
+- A section that is skipped keeps the not-configured marker in `PROJECT.md`, and one that does not apply says so there. Neither gets a file.
+
 ## Repository Locations
 
 ```
