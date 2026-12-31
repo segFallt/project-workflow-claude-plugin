@@ -160,6 +160,7 @@ Then add the tool to the README's support table, with install and update steps, 
 - **Each skill naming the configuration folders itself.** Rejected (#105). The rule is in one module, and smoke test check 10 keeps both folder names out of the other skills and shared files, except `pw-init`.
 - **Each sub-agent finding the configuration folder.** Rejected (#105). A git worktree has no ignored or untracked files, so the folder may be missing there.
 - **A full path to the folder in generated files.** Rejected (#105). It would commit one machine's path.
+- **A guided move of the configuration folder in `pw-init`.** Rejected (#106). The move is optional and happens once per project, and a few documented steps cover it.
 
 ## Verification status
 
