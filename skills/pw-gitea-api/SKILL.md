@@ -309,7 +309,9 @@ curl -s -X POST \
 
 Unresolve with the same path ending in `/unresolve`.
 
-> **Version guard:** `resolve`/`unresolve` were added in **Gitea 1.26** and return **404** on older servers. When resolve 404s, skip resolution and instead post a reply acknowledging the thread is addressed (via `REPLY_TO_CR_THREAD`, or `POST_CR_COMMENT` if replies are also unavailable). A thread is already resolved when its comment's `resolver` field is non-null (see §11/§25).
+> **Version guard:** `resolve`/`unresolve` were added in **Gitea 1.26** and return **404** on older servers. When resolve 404s, skip resolution and instead post a reply acknowledging the thread is addressed (via `REPLY_TO_CR_THREAD`, or `POST_CR_COMMENT` if replies are also unavailable). A thread is already resolved when its first comment's `resolver` field is non-null (see §11/§25).
+
+> **Resolve the first comment of a thread** (`GET_CR_DISCUSSIONS`, Threading model). Resolving another comment of the thread succeeds but does not show on the page.
 
 ---
 
@@ -335,7 +337,7 @@ curl -s -H "Authorization: token $<API_TOKEN_ENV_VAR>" \
 
 **Key response fields (general):** Array of comment objects with `id`, `body`, `user`, `created_at`, `updated_at`, `html_url`.
 
-**Key response fields (review comments):** Array of review comment objects with `id`, `body`, `user`, `path`, `created_at`, `updated_at`, `pull_request_review_id`, `resolver` (user object; non-null ⇒ thread resolved), `position`/`original_position` (line numbers **on read** — note this differs from the `new_position`/`old_position` used **on create**; see §9), `diff_hunk`, `commit_id`, `original_commit_id`, `html_url`, `pull_request_url`.
+**Key response fields (review comments):** Array of review comment objects with `id`, `body`, `user`, `path`, `created_at`, `updated_at`, `pull_request_review_id`, `resolver` (user object; on the first comment of a thread, non-null ⇒ thread resolved), `in_reply_to_id` (29.0+, replies only), `position`/`original_position` (line numbers **on read** — note this differs from the `new_position`/`old_position` used **on create**; see §9), `diff_hunk`, `commit_id`, `original_commit_id`, `html_url`, `pull_request_url`.
 
 > **Note:** Neither call is paginated: Gitea documents no `page`/`limit` on them and returns every comment, so send each request once. Narrow the general comments with `since`/`before` (RFC 3339) when needed.
 
@@ -601,9 +603,13 @@ curl -s -H "Authorization: token $<API_TOKEN_ENV_VAR>" \
   "<INSTANCE_URL>/api/v1/repos/<OWNER>/{repo_name}/pulls/{index}/reviews/{review_id}/comments"
 ```
 
-**Key response fields (review comments):** Array of comment objects with `id`, `body`, `path`, `user`, `created_at`, `updated_at`, `pull_request_review_id`, `resolver` (non-null ⇒ resolved), `position`/`original_position` (line numbers on read — see §9/§11).
+**Key response fields (review comments):** Array of comment objects with `id`, `body`, `path`, `user`, `created_at`, `updated_at`, `pull_request_review_id`, `resolver` (counts on the first comment of a thread only: non-null ⇒ resolved), `in_reply_to_id` (29.0+, replies only), `position`/`original_position` (line numbers on read — see §9/§11).
 
-> **Threading model:** Gitea reviews are the primary grouping mechanism — each review contains zero or more inline comments, reconstructed by iterating reviews and their comments. Threaded replies **are** supported via the review-comment `/replies` endpoint (§24, Gitea 1.27+), and resolution state **is** tracked via each comment's `resolver` field (§11) with `/resolve` and `/unresolve` (§10, Gitea 1.26+). On servers predating those versions, use the documented per-operation fallbacks.
+> **Threading model:** The API returns comments per review, not threads. Collect the inline comments of all reviews, then group them by the server version (`GET <INSTANCE_URL>/api/v1/version`, same headers):
+> - **1.27 and older:** the comments with the same `path`, `position` and `original_position` are one thread, also when they come from several reviews.
+> - **29.0 and later:** a comment without `in_reply_to_id` starts a thread. A reply carries the `id` of that comment in `in_reply_to_id`. Known limit: comments written before an upgrade from 1.27 or older can still show as one thread per line on the page, and the API does not mark them.
+>
+> The first comment of a thread is its oldest (`created_at`, then `id`). Its `id` is the id of the thread, and only its `resolver` says whether the thread is resolved. Threaded replies **are** supported via the review-comment `/replies` endpoint (§24, Gitea 1.27+), and resolution state **is** tracked via each comment's `resolver` field (§11) with `/resolve` and `/unresolve` (§10, Gitea 1.26+). On servers predating those versions, use the documented per-operation fallbacks.
 
 > **⚠️ Pagination required:** This applies to the list of reviews, which may return limited results per page. You MUST paginate through all pages (see Pagination section above) to ensure no reviews are missed. The comments of one review are not paginated: request them once.
 

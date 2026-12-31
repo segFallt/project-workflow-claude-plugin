@@ -20,7 +20,7 @@ Dispatch the **Shared Prompt Template** in `./_common.md`, substituting the shar
   {findings array from most recent review — severity, file, line, message for each}
 
   ## Discussion Threads
-  {All discussion threads — for each thread: original comment, author, created_at, and any replies. Include both resolved and unresolved threads.}
+  {All discussion threads — for each thread: original comment, author, role, created_at, and any replies with their roles (developer agent, reviewer agent, or other). Include both resolved and unresolved threads.}
   ```
 - `{review history clause}` — `, taking into account the prior review history` (the sentence reads "Review every changed file against the criteria, taking into account the prior review history.")
 - `{summary guidance}` — `2-3 sentence overview focusing on what has changed since the last review and your updated assessment`
@@ -42,8 +42,8 @@ Dispatch the **Shared Prompt Template** in `./_common.md`, substituting the shar
   - `- Flag any NEW issues introduced by the author's changes that were not present in the previous review`
 - `{additional rules (post)}`:
   - `- Do NOT re-flag issues that have been resolved`
-  - ``- For `threads_to_resolve`: examine the discussion threads provided. For each inline thread from a prior review round where the issue has been fixed by the author, include that thread's `discussion_id` (from the discussion object's `id` field) in the `threads_to_resolve` array. Only include threads that are genuinely resolved — do not include threads where the issue persists``
-  - ``- For `threads_to_reply`: for each finding that **persists** from a prior round and still maps to an existing inline thread, add `{discussion_id, reply_text}` so the orchestrator replies to that thread instead of opening a duplicate. Use the thread's `id` field. Omit a finding here if it maps to no prior thread (e.g. the line moved) — the orchestrator posts a new inline comment for those. A given thread appears in `threads_to_resolve` or `threads_to_reply`, never both.``
+  - ``- For `threads_to_resolve`: examine the discussion threads provided. For each inline thread that a reviewer agent started (the role of its first comment) where the issue has been fixed by the author, include that thread's `discussion_id` (from the discussion object's `id` field) in the `threads_to_resolve` array. Only include threads that are genuinely resolved — do not include threads where the issue persists``
+  - ``- For `threads_to_reply`: for each finding that **persists** from a prior round and still maps to an inline thread that a reviewer agent started, add `{discussion_id, reply_text}` so the orchestrator replies to that thread instead of opening a duplicate. Use the thread's `id` field. Omit a finding here if it maps to no such thread (e.g. the line moved) — the orchestrator posts a new inline comment for those. A given thread appears in `threads_to_resolve` or `threads_to_reply`, never both.``
 
 ---
 
@@ -55,4 +55,4 @@ Uses the **Shared Placeholder Reference Rows** in `./_common.md`, plus these Pha
 |---|---|---|
 | `{review_round}` | Orchestrator fills in from tracking list | Current review round number (incremented before dispatch) |
 | `{findings array from most recent review}` | Orchestrator fills in from prior round's sub-agent output | severity, file, line, message for each finding from round `{review_round - 1}` |
-| `{discussion threads}` | Orchestrator fills in from `GET_CR_DISCUSSIONS` | All threads: original comment, author, created_at, and any replies (resolved and unresolved) |
+| `{discussion threads}` | Orchestrator fills in from `GET_CR_DISCUSSIONS` | All threads: original comment, author, role (`SKILL.md` Phase 2 step 4e), created_at, and any replies with their roles (resolved and unresolved) |
