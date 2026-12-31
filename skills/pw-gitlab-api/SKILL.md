@@ -195,15 +195,17 @@ curl -s -H "PRIVATE-TOKEN: $<API_TOKEN_ENV_VAR>" \
 
 ### 6. UNAPPROVE_CR
 
-Remove approval from a merge request.
+Remove approval from a merge request. The call affects only the approval of the token's own account.
 
 ```bash
-curl -s -X POST \
+curl -s -w '\n%{http_code}' -X POST \
   -H "PRIVATE-TOKEN: $<API_TOKEN_ENV_VAR>" \
   "<API_BASE_URL>/api/v4/projects/<GROUP>%2F{repo_name}/merge_requests/{mr_iid}/unapprove"
 ```
 
-**Key response fields:** `approved`, `approved_by`, `approvals_required`, `approvals_left`.
+**Key response fields:** `approved`, `approved_by`, `approvals_required`, `approvals_left`. The last line is the HTTP status (`000`: no answer).
+
+Status `404` means that nothing was withdrawn, because this account had not approved or the MR is merged or being merged: that is not an error. With any other status outside 2xx, the approval may still stand.
 
 ---
 

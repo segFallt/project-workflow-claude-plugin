@@ -207,21 +207,30 @@ A refusal is normally `422`, for example when the account is the PR's author; th
 
 ### 6. UNAPPROVE_CR
 
-Dismiss a previous approval review. This is a two-step process: first find the review ID, then dismiss it.
+Dismiss the approvals that the token's own account gave. Leave every other review alone.
 
-**Step 1 — List reviews to find the approval review ID:**
+**Step 1 — Get the account's `login`:**
 ```bash
-curl -s -H "Authorization: Bearer $<API_TOKEN_ENV_VAR>" \
+USER_ANSWER=$(curl -s -H "Authorization: Bearer $<API_TOKEN_ENV_VAR>" \
   -H "Accept: application/vnd.github+json" \
   -H "X-GitHub-Api-Version: 2022-11-28" \
-  "https://api.github.com/repos/<OWNER>/{repo_name}/pulls/{pull_number}/reviews"
+  "https://api.github.com/user")
+LOGIN=$(printf '%s' "$USER_ANSWER" | jq -r '.login // empty')
+if [ -n "$LOGIN" ]; then printf '%s\n' "$LOGIN"; else printf 'No login: %s\n' "$USER_ANSWER" >&2; fi
 ```
 
-Look for the review with `state: "APPROVED"` and note its `id`.
-
-**Step 2 — Dismiss the review:**
+**Step 2 — Find the account's approvals.** Run the loop from the Pagination section with `{endpoint_url}` = `https://api.github.com/repos/<OWNER>/{repo_name}/pulls/{pull_number}/reviews`, and end the same command with:
 ```bash
-curl -s -X PUT \
+if [ -z "$ALL_RESULTS" ]; then echo "The reviews could not be read" >&2
+else printf '%s' "$ALL_RESULTS" | jq -r '.[] | select(.state == "APPROVED" and .user.login == "{login}") | .id'
+fi
+```
+
+If step 1 gives no login or step 2 cannot read the reviews, withdraw nothing and report why. If step 2 reads them and prints no ID, there is nothing to withdraw: that is not an error.
+
+**Step 3 — Dismiss each review that step 2 printed:**
+```bash
+curl -s -w '\n%{http_code}' -X PUT \
   -H "Authorization: Bearer $<API_TOKEN_ENV_VAR>" \
   -H "Accept: application/vnd.github+json" \
   -H "X-GitHub-Api-Version: 2022-11-28" \
@@ -232,9 +241,11 @@ curl -s -X PUT \
   "https://api.github.com/repos/<OWNER>/{repo_name}/pulls/{pull_number}/reviews/{review_id}/dismissals"
 ```
 
-**Key response fields:** `id`, `state` (`DISMISSED`), `user`.
+**Key response fields:** `id`, `state` (`DISMISSED`), `user`. The last line is the HTTP status (`000`: no answer). With a 4xx status the approval still stands and the reason is in `message`; with `000` or 5xx it may still stand.
 
 > **Note:** Unlike GitLab's simple unapprove endpoint, GitHub requires you to dismiss a specific review by its ID. You must also have appropriate permissions (maintainer or admin) to dismiss reviews.
+
+> **⚠️ Pagination required:** The list of reviews returns at most 100 items per page.
 
 ---
 
