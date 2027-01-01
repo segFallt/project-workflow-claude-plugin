@@ -92,7 +92,7 @@ OpenCode takes a skill's ID from its folder, and a later source with the same ID
 Projects hold the old names, so `pw-init` update mode has a step for them ([update-mode.md](../../skills/pw-init/references/update-mode.md), "1.7.0 step"):
 
 - **Config files:** names are replaced in place.
-- **Guide block:** replaced with the current text, not renamed. Renaming kept the old descriptions around the new names, so the table named one skill in two rows (#98). The plugin ships no copy of older blocks, so the step lists which lines are the plugin's. All other lines are kept, with old names in them replaced, and the preview shows the lines that go.
+- **Guide block:** replaced with the current text, not renamed. Renaming kept the old descriptions around the new names, so the table named one skill in two rows (#98). The plugin ships no copy of older blocks, so update-mode.md, "Replacing the guide", lists which lines are the plugin's. All other lines are kept, with old names in them replaced, and the preview shows the lines that go. The split of `PROJECT.md` into files replaces the guide by the same rules.
 - **Removed skills:** where the replacement would contradict the line around it, `pw-init` proposes a correction and the user decides.
 
 ## Data flow
