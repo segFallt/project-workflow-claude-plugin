@@ -67,11 +67,11 @@ The same layering applies to the configuration of a user's project:
 | Layer | What it is | When it loads |
 |-------|-----------|---------------|
 | Manifest | `PROJECT.md`: short facts and a table at the top that says what to read for which task. A project set up by an older version may have no table | In full, by every skill that uses the configuration |
-| Linked files | The details of a section, in a file beside `PROJECT.md` or anywhere else. The section keeps only a link | When a step needs the section, or the table says so |
+| Linked files | The details of a section, in a file beside `PROJECT.md` or anywhere else. The section keeps only a link, and any notes below it | When a step needs the section, or the table says so |
 
 The rule that skills follow is in [`shared/config-location.md § Linked files`](../../shared/config-location.md#linked-files). Sub-agents do not read the shared modules, so each prompt file that names `PROJECT.md` carries a short form of it. The testing skills dispatch test writing and linting without a prompt file, and give the repository's commands in the dispatch.
 
-`pw-init` sets up a new project in this layout ([which sections go to which file](../../skills/pw-init/references/section-templates.md#where-sections-go)), and a user can also write links by hand. The list of configuration files is in the table only, not in the guide in `CLAUDE.md` or `AGENTS.md`: two lists drift apart, and the guide costs tokens in every session. A `PROJECT.md` that holds everything itself works as before, so the config version does not change, and update mode keeps that layout.
+`pw-init` sets up a new project in this layout ([which sections go to which file](../../skills/pw-init/references/section-templates.md#where-sections-go)), and a user can also write links by hand. The list of configuration files is in the table only, not in the guide in `CLAUDE.md` or `AGENTS.md`: two lists drift apart, and the guide costs tokens in every session. A `PROJECT.md` that holds everything itself works as before, so the config version does not change, and update mode keeps that layout unless the user chooses to [split it](../../skills/pw-init/references/split-project-md.md).
 
 ## Interfaces & contracts
 
