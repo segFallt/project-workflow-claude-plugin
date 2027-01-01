@@ -4,7 +4,7 @@
 
 Read and write every config file in `<CONFIG_DIR>`, the folder that Step 1 found.
 
-**Parts that are no longer written.** An older `PROJECT.md` can have `## Git Tags`, `PRD Files` under `## Domain Concepts`, `Spec Sources` under `## Design Documentation`, and worktree instructions under `## Concurrent Session Isolation`. The file stays valid. Never remove these parts by yourself: every update, including a migration that regenerates the file and **Refresh all**, carries them over as they are.
+**Parts that are no longer written.** An older `PROJECT.md` can have `## Git Tags`, `PRD Files` under `## Domain Concepts`, `Spec Sources` under `## Design Documentation`, and worktree instructions under `## Concurrent Session Isolation`. The file stays valid. Never remove these parts by yourself: only the split (U2) does, after the user accepts it. Every update, including a migration that regenerates the file and **Refresh all**, carries them over as they are.
 
 **Table rows.** When update mode creates `STANDARDS.md`, `TEST-MATRIX.md` or `SPEC-MANIFEST.md` and `PROJECT.md` has a table without its row, add the row of `../templates/PROJECT.md`. Remove a `PRD-MANIFEST.md` row when that file is no longer read.
 
@@ -52,6 +52,7 @@ Ask the user what they want to do:
 > - **Configure a skill** — generate or reconfigure STANDARDS.md, TEST-MATRIX.md, or SPEC-MANIFEST.md
 > - **Update repository details** — edit an existing repo's tech stack, commands, or paths
 > - **Refresh all** — re-interview everything (existing answers are shown as defaults)
+> - **Split PROJECT.md into files** — move its details to files beside it
 > - **Something else** — describe what you want to change
 
 **Where the text goes**, in every action below, also when it runs Steps 4–6:
@@ -94,6 +95,9 @@ Handle each option:
 - This is a full re-interview where each answer is pre-populated with existing content.
 - **Caveat:** The agent reads back its own previously generated markdown (tables, prose) rather than a saved answer log. For structured sections like `## Tech Stacks Per Repo`, the agent will parse table rows back into answer form. This works for most content but may lose formatting nuance. Inform the user: "I'll use your current config as defaults — let me know if anything looks off."
 
+**Split PROJECT.md into files:**
+- Read `./split-project-md.md` and follow it.
+
 **Something else:**
 - Ask the user to describe the change. Make the edit directly.
 
@@ -117,17 +121,21 @@ A migration keeps each section where it is and moves none into a file. An offere
 
 **No older stamp** (a missing stamp or an old name in a block brought you here): run only the **1.7.0 step**. Show its changes, ask whether to make them, and if yes make the changes of the 1.7.0 step, but leave the stamps. If there is nothing to change, do not ask.
 
+**Replacing the guide** (the 1.7.0 step and the split). Replace the block with the contents of `./references/claude-md-block.md`, with the folder in place of `<CONFIG_DIR>`, keeping the lines the user added to it. An `@` import line is not part of the block, so it stays where it is, and file names that are the same file count once (`./references/instruction-file.md`).
+
+- The plugin's own lines are the headings, the "Config directory", "Note" and "State directory" lines, the text that starts "When a task needs project facts", the bullets for its config files (including `REVIEW-CRITERIA.md` and `PRD-MANIFEST.md`), and the skills table's header and its rows for the plugin's skills.
+- Every other line is the user's. Keep a user's table row in the table, and put their other lines, bullets too, after the new text.
+- If one of the plugin's own lines was edited, ask what to do with the edit.
+
+Show the new text, the user's lines that are kept (before and after, where one changes) and, quoted in full, every old line that will not be in the new block, so that the user can spot an edit of their own.
+
 **1.7.0 step: prefixed skill names.** Edit in place: never regenerate a file for this step, and change nothing but these names, the version stamps, the plugin's block, the table that goes with it and the lines about removed skills, as set out below.
 
 Look in:
 - `<CONFIG_DIR>/`: `PROJECT.md`, `STANDARDS.md`, `TEST-MATRIX.md`, `SPEC-MANIFEST.md`, `PRD-MANIFEST.md` and `.env.example`. Never open or edit `.env`
 - the `## Project Workflows Configuration` block in `CLAUDE.md`, `.claude/CLAUDE.md` and `AGENTS.md`: check all three. The block ends at the next `#` or `##` heading, or at the end of the file. Leave the rest of the file alone
 
-**The block.** A block that has `project-workflows:<old name>` is not renamed line by line: replace it with the contents of `./references/claude-md-block.md`, with the folder in place of `<CONFIG_DIR>`, keeping the lines the user added to it. An `@` import line is not part of the block, so it stays where it is, and file names that are the same file count once (`./references/instruction-file.md`). A missing table goes with the new block (**The table** in that file), with the `STANDARDS.md` row also when this migration creates that file: the preview shows it, and the step's question covers both.
-
-- The plugin's own lines are the headings, the "Config directory", "Note" and "State directory" lines, the text that starts "When a task needs project facts", the bullets for its config files (including `REVIEW-CRITERIA.md` and `PRD-MANIFEST.md`), and the skills table's header and its rows for the plugin's skills.
-- Every other line is the user's. Keep a user's table row in the table, and put their other lines, bullets too, after the new text.
-- If one of the plugin's own lines was edited, ask what to do with the edit.
+**The block.** A block that has `project-workflows:<old name>` is not renamed line by line: replace it as **Replacing the guide** says. A missing table goes with the new block (**The table** in `./references/instruction-file.md`), with the `STANDARDS.md` row also when this migration creates that file: the preview shows it, and the step's question covers both.
 
 **Names.** The table and the forms below, and the rule for removed skills, apply to the config files and to the user's lines kept in a block, not to the plugin's own lines.
 
@@ -167,7 +175,7 @@ Match the whole name only. Leave everything else, including:
 
 **Lines about removed skills.** Where replacing `issue-creation` or `testing-prd` would make a line, list or table name one skill twice, or call a current skill deprecated, legacy or superseded, do not make the plain replacement. Propose a corrected line, or propose to remove a line that is only about the removed skill. Mark it as unsure and ask. If the user rejects the proposal, the line stays as it is.
 
-Show each change as the file, the line before and the line after. For a block, show the new text, the user's lines that are kept (before and after, where a name changes) and, quoted in full, every old line that will not be in the new block, so that the user can spot an edit of their own. For a line to remove, show the line and say that it goes. If you cannot tell whether a name means the skill, mark it as unsure and ask.
+Show each change as the file, the line before and the line after. For a block, show what **Replacing the guide** says. For a line to remove, show the line and say that it goes. If you cannot tell whether a name means the skill, mark it as unsure and ask.
 
 After the preview, also list each `project-workflows:<old name>` outside the blocks in `CLAUDE.md`, `.claude/CLAUDE.md` and `AGENTS.md`, and in `.claude/settings.json` and `.claude/settings.local.json` (a permission rule such as `Skill(project-workflows:code-review)` no longer matches). Give the file, the line and the new name, for the user to update. Never edit these lines.
 
@@ -185,5 +193,11 @@ After the preview, also list each `project-workflows:<old name>` outside the blo
 Only migrate on explicit confirmation. Generate `SPEC-MANIFEST.md` from `skills/pw-init/templates/SPEC-MANIFEST.md`, carrying over the PRD directory (as a Spec Source), Extraction Rules (under `### PRD / requirement Markdown`, keeping the template's Gherkin and issue rules), Test ID Prefixes, Feature Priorities, and Deduplication Rules. The conversion never deletes or changes `PRD-MANIFEST.md`.
 
 **`PRD-MANIFEST.md` no longer read:** after a confirmed migration or a conversion, if `PRD-MANIFEST.md` exists and either it is a stub, or `SPEC-MANIFEST.md` exists and is not a stub, tell the user that `PRD-MANIFEST.md` is not read and can be deleted. But if `SPEC-MANIFEST.md` still has `REPLACE THIS` placeholders in place of values that `PRD-MANIFEST.md` has (the PRD row of `## Spec Sources`, `## Test ID Prefixes` or `## Feature Priorities`), say that it is not read, and to copy its values over before deleting it. Never delete it yourself.
+
+**Offer the split.** When U3 made changes, and `PROJECT.md` still holds text that `./section-templates.md § Where Sections Go` puts in a file, ask as a question of its own:
+
+> "Do you also want to split `PROJECT.md` into files?"
+
+Only if yes, Read `./split-project-md.md` and follow it. If no, keep the upgrade and the layout.
 
 > **Maintenance note:** When existing config files must be migrated in future, update this section with the new version, the previous versions that require migration, and the delta. Use explicit version string matching.

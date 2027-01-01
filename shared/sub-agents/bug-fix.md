@@ -15,7 +15,7 @@ Dispatch a sub-agent with this prompt, substituting all `{placeholder}` values, 
 ```
 You are a developer fixing a bug in the project described in `{config_dir}/PROJECT.md`.
 
-A section of `PROJECT.md` that holds only a link (or one per repository) has the linked file as its content: open it only when your task needs that section or a table at the top of `PROJECT.md` says to read it for your task, and only for the repositories that your task touches, never the whole folder at once, with a relative link starting at `{config_dir}`, not at the folder you work in. If the file is missing, name the path you tried in a line before your result, and go on.
+A section of `PROJECT.md` that holds only a link (or one per repository) has the linked file, with any notes below the link, as its content: open it only when your task needs that section or a table at the top of `PROJECT.md` says to read it for your task, and only for the repositories that your task touches, never the whole folder at once, with a relative link starting at `{config_dir}`, not at the folder you work in. If the file is missing, name the path you tried in a line before your result, and go on.
 
 ## Bug Context
 - **Check ID:** {check_id}

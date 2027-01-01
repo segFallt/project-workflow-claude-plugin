@@ -18,11 +18,11 @@ Read every configuration file from that one folder. Only the files that `PROJECT
 
 ### Linked files
 
-When a section or subsection of `PROJECT.md` holds only a link in place of its text, or a list with one link for each repository, the linked file is its content.
+When a section or subsection of `PROJECT.md` holds only a link in place of its text, or a list with one link for each repository, the linked file is its content. Notes below such a link do not change that: they are part of the content too. The link must lead to the document that holds the section's text: a link to anything else, followed by that text, is not one.
 
 - Open a linked file when the current step needs its section, or when the table at the top of `PROJECT.md`, if there is one, says to read it for the task. Otherwise do not. Open the files that a step needs together. For a repository, open only the files of the repositories that the task touches.
 - Name each file that you open. Never read the files in `<CONFIG_DIR>` all at once, such as with `*.md`: that opens linked files that no step needs.
 - A relative link starts at `<CONFIG_DIR>`. An absolute path is used as it is. The file can be anywhere, also in another repository.
-- When you give a sub-agent the text of such a section, give it the content of the linked file.
-- To change such a section, change the linked file and leave the link as it is.
+- When you give a sub-agent the text of such a section, give it the content of the linked file and any notes below the link.
+- To change such a section, change the linked file and leave the link as it is. Change a note where it is.
 - When a file is missing, also one that a sub-agent reports, tell the user which path was tried and go on. If the step would change something on the host based on it, ask first.

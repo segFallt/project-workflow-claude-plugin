@@ -97,7 +97,7 @@ This creates the following files in `.project-workflows/`. A project that alread
 
 Populate these files with your project's details. All other skills read from them at runtime — no further configuration required.
 
-`REPOSITORY-<NAME>.md`, `ARCHITECTURE.md`, `WORK-ITEM-CONVENTIONS.md` and `LOCAL-DEVELOPMENT.md` are written for what you fill in. If you already have a document on one of these subjects, give `pw-init` its path: `PROJECT.md` then links to it, and setup leaves the document unchanged. A project whose `PROJECT.md` holds these details itself keeps that layout.
+`REPOSITORY-<NAME>.md`, `ARCHITECTURE.md`, `WORK-ITEM-CONVENTIONS.md` and `LOCAL-DEVELOPMENT.md` are written for what you fill in. If you already have a document on one of these subjects, give `pw-init` its path: `PROJECT.md` then links to it, and setup leaves the document unchanged. A project whose `PROJECT.md` holds these details itself keeps that layout until you [split it](#splitting-an-existing-projectmd).
 
 A section of `PROJECT.md` can link to a document instead of holding the text. A skill then opens the document only when it needs the section:
 
@@ -110,6 +110,12 @@ A section of `PROJECT.md` can link to a document instead of holding the text. A 
 A relative link starts at the folder of `PROJECT.md`. The document can be anywhere, also in another repository. Everyone on the project then needs plugin version 2.1.0 or later: older versions do not have this rule.
 
 `pw-init` also writes a short guide to the plugin, which points to `PROJECT.md`, into one instruction file: `AGENTS.md` if the project has one, otherwise `CLAUDE.md` or `.claude/CLAUDE.md` (it creates `CLAUDE.md` if there is neither). OpenCode does not read `.claude/CLAUDE.md`. Claude Code reads `AGENTS.md` by itself from version 2.1.277 (2.1.281 on Amazon Bedrock or with telemetry disabled), but not when a `CLAUDE.md`, `.claude/CLAUDE.md` or `CLAUDE.local.md` is in the project folder or above it; `pw-init` then offers to add an `@AGENTS.md` import line.
+
+## Splitting an existing `PROJECT.md`
+
+To move the details of a long `PROJECT.md` into the files above, run `pw-init` and choose "Split PROJECT.md into files". `pw-init` also offers this after an upgrade, and declining keeps the upgrade.
+
+The split moves your text word for word, adds the table and replaces the plugin's guide, keeping your lines in it. It removes the worktree instructions, version tags and spec locations that `pw-init` no longer writes, and keeps the base directory for worktrees and the facts that only those parts say. You first see the new `PROJECT.md`, the files and every line that would be gone, and can leave out sections or decline. A temporary copy of the old `PROJECT.md` is kept outside the project. Nothing is committed. Everyone on the project then needs plugin version 2.1.0 or later.
 
 ## Moving an existing project to `.project-workflows/`
 
