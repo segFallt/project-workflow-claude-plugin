@@ -14,6 +14,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Comments posted by `pw-development` and `pw-code-review` now start with a label that shows which agent wrote them, Developer agent or Reviewer agent (#107).
 - The README says what works when both skills and a person use one account (#108).
 - A [review collaboration PRD](https://github.com/segFallt/project-workflow-claude-plugin/blob/main/docs/product/review-collaboration.md) describes how `pw-development`, `pw-code-review` and people review a change request together: who reacts to whom, what the agents leave alone and what differs between hosts (#119).
+- A section of `PROJECT.md` can link to a file instead of holding the text. Skills open the file when a step needs it. Everyone on a project with such links needs plugin version 2.1.0 or later (#111).
+- `pw-init` accepts the path of a document that you already have for a repository, architecture facts, API endpoints, the database schema, work item conventions or local development. `PROJECT.md` links to it, and setup leaves the document unchanged (#112).
+- `pw-init` can split an existing `PROJECT.md` into a short manifest with files beside it: choose "Split PROJECT.md into files" in update mode, or accept the offer after an upgrade. It shows the result first, moves your text word for word, removes the worktree instructions, the Git Tags section and the spec locations that it no longer writes, but keeps facts that only they hold, and commits nothing. Everyone on the project then needs plugin version 2.1.0 or later (#113).
 
 ### Changed
 
@@ -34,6 +37,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - On GitHub and Gitea, `pw-code-review` now leaves out draft reviews. On GitHub, it also gets the texts of reviews along with the review threads (#109).
 - On Gitea, `pw-code-review` withdraws its approval by submitting a review that requests changes instead of dismissing one. If branch protection blocks on rejected reviews, the pull request cannot be merged until that account approves (#117).
 - A token that cannot read its own account, such as a Gitea token without `read:user`, no longer withdraws an approval, and `pw-code-review` says so (#117).
+- `pw-init` writes to `PROJECT.md` only what skills use: the worktrees base directory without instructions, no Git Tags section, and no spec locations, which are now only in `SPEC-MANIFEST.md`. Existing files stay valid, and `pw-init` removes these parts only when you accept the split (#120, #113).
+- The instructions for linking sibling repositories in a worktree, and for what parallel sessions share, are now part of the plugin's worktree setup instead of each project's `PROJECT.md` (#120).
+- `pw-init` sets up `PROJECT.md` as a short manifest: the details go to files beside it, and a table at the top says when to read each one. Projects that are already set up keep their layout unless you choose to split it (#112).
+- The guide in `CLAUDE.md` or `AGENTS.md` points to `PROJECT.md` instead of listing the configuration files. When `pw-init` writes it into a project whose `PROJECT.md` has no table, it adds the table in the same change, also in an upgrade from before 2.0.0 (#112).
 
 ### Fixed
 
@@ -57,6 +64,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - On Gitea, `pw-code-review` can withdraw its approval without repository administration rights (#117).
 - `pw-code-review` resolves and replies only in review threads that a reviewer agent started, so a person's question is no longer marked as settled (#118).
 - The Gitea reference groups inline comments into threads as the server version does, and says to resolve the first comment of a thread (#118).
+- `pw-development`, the testing skills and their sub-agents now look for lint, test and build commands, testing conventions and the container registry login in the `PROJECT.md` sections that hold them (#114).
+- `pw-development` now sends its sub-agents to the worktree it created, including the one that writes tests (#114).
+- `pw-development`, `pw-code-review` and `pw-init` now keep saved state in `.state-tracking/` in the project root, the folder in which the session was started. State that an earlier version saved in a repository below the project root is not found after the update, and the run starts without it (#114).
 
 ### Security
 
