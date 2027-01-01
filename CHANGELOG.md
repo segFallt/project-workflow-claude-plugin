@@ -5,7 +5,7 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [2.1.0] - Unreleased
+## [2.1.0] - 2027-01-01
 
 ### Added
 
@@ -65,7 +65,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `pw-code-review` resolves and replies only in review threads that a reviewer agent started, so a person's question is no longer marked as settled (#118).
 - The Gitea reference groups inline comments into threads as the server version does, and says to resolve the first comment of a thread (#118).
 - `pw-development`, the testing skills and their sub-agents now look for lint, test and build commands, testing conventions and the container registry login in the `PROJECT.md` sections that hold them (#114).
-- `pw-development` now sends its sub-agents to the worktree it created, including the one that writes tests (#114).
+- `pw-development` now sends its sub-agents to the worktree it created, including the one that writes tests (#114). The one that drafts documents can still write to the main checkout (#130).
 - `pw-development`, `pw-code-review` and `pw-init` now keep saved state in `.state-tracking/` in the project root, the folder in which the session was started. State that an earlier version saved in a repository below the project root is not found after the update, and the run starts without it (#114).
 
 ### Security
